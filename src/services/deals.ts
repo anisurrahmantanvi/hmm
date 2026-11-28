@@ -1,0 +1,53 @@
+import { supabase } from '@/lib/supabase'
+import { PROFILE_LITE } from '@/lib/api'
+import type { ProfileLite } from '@/types/db'
+
+export interface Deal { id: string; creator_id: string; title: string; terms: string; amount_note: string | null; token: string; status: 'open' | 'closed'; created_at: string; closed_at: string | null }
+export interface DealMember { user_id: string; role: 'creator' | 'party' | 'admin'; last_read_at: string; profile: ProfileLite | null }
+export interface DealMessage { id: string; deal_id: string; sender_id: string | null; kind: 'text' | 'system'; content: string; created_at: string }
+export interface DealRow extends Deal { members: DealMember[] }
+
+const MEMBER_SEL = `user_id, role, last_read_at, profile:profiles!user_id(${PROFILE_LITE})`
+
+export async function createDeal(title: string, terms: string, amount: string): Promise<{ id: string; token: string }> {
+  const { data, error } = await supabase.rpc('create_deal', { p_title: title, p_terms: terms, p_amount: amount || null })
+  if (error) throw new Error(error.message)
+  const row = (Array.isArray(data) ? data[0] : data) as { id: string; token: string }
+  return row
+}
+export async function joinDeal(token: string): Promise<string> {
+  const { data, error } = await supabase.rpc('join_deal', { p_token: token })
+  if (error) throw new Error(error.message)
+  return data as string
+}
+export async function closeDeal(id: string): Promise<void> {
+  const { error } = await supabase.rpc('close_deal', { p_deal: id })
+  if (error) throw new Error(error.message)
+}
+export function markDealRead(id: string): void { void supabase.rpc('mark_deal_read', { p_deal: id }) }
+
+export async function listMyDeals(): Promise<DealRow[]> {
+  const { data, error } = await supabase.from('deals').select(`*, members:deal_members(${MEMBER_SEL})`).order('created_at', { ascending: false }).limit(100)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as unknown as DealRow[]
+}
+export async function getDeal(id: string): Promise<DealRow | null> {
+  const { data, error } = await supabase.from('deals').select(`*, members:deal_members(${MEMBER_SEL})`).eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as unknown as DealRow) ?? null
+}
+export async function listDealMessages(id: string): Promise<DealMessage[]> {
+  const { data, error } = await supabase.from('deal_messages').select('*').eq('deal_id', id).order('created_at', { ascending: true }).limit(500)
+  if (error) throw new Error(error.message)
+  return (data ?? []) as DealMessage[]
+}
+export async function sendDealMessage(dealId: string, content: string): Promise<void> {
+  const { error } = await supabase.from('deal_messages').insert({ deal_id: dealId, content: content.trim(), kind: 'text' })
+  if (error) throw new Error(error.message)
+}
+export function subscribeDeal(dealId: string, onMessage: (m: DealMessage) => void): () => void {
+  const ch = supabase.channel(`deal:${dealId}:${Math.random().toString(36).slice(2, 8)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'deal_messages', filter: `deal_id=eq.${dealId}` }, (p) => onMessage(p.new as DealMessage))
+    .subscribe()
+  return () => { void supabase.removeChannel(ch) }
+}

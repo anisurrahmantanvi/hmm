@@ -1,7 +1,7 @@
 import { PeerBadge } from '@/components/ui/PeerBadge'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MessageCircle, Plus, Settings, Sparkles } from 'lucide-react'
+import { MessageCircle, Plus, Settings, Handshake, Sparkles } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
 import { NewChatDialog } from '@/components/chat/NewChatDialog'
 import { PresenceAvatar } from '@/components/ui/PresenceAvatar'
@@ -62,6 +62,16 @@ export default function InboxPage() {
         <Link to="/messages?requests=1" className="list-row list-row--link glass">
           <strong className="grow">Message requests</strong>
           <span className="count-pill">{requestCount}</span>
+        </Link>
+      ) : null}
+
+      {!showRequests ? (
+        <Link to="/deals" className="list-row list-row--link glass" aria-label="Safe Deal">
+          <span className="ai-row__avatar" aria-hidden><Handshake size={24} /></span>
+          <div className="grow" style={{ minWidth: 0 }}>
+            <strong className="truncate">Safe Deal</strong>
+            <span className="small muted" style={{ display: 'block' }}>Make a deal with a Hmm admin as mediator</span>
+          </div>
         </Link>
       ) : null}
 

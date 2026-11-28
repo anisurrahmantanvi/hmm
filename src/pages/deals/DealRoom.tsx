@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useParams } from 'react-router-dom'
+import { Copy, ShieldCheck } from 'lucide-react'
+import { useMe } from '@/app/AuthProvider'
+import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { ErrorState, Spinner } from '@/components/ui/Feedback'
+import { GlassPanel } from '@/components/ui/GlassPanel'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { useToast } from '@/components/ui/Toast'
+import { timeAgo } from '@/lib/format'
+import { errorMessage } from '@/lib/supabase'
+import { closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
+import { DEAL_NOTICE } from './dealNotice'
+
+export default function DealRoomPage() {
+  const { id = '' } = useParams()
+  const me = useMe()
+  const toast = useToast()
+  const [deal, setDeal] = useState<DealRow | null | undefined>(undefined)
+  const [msgs, setMsgs] = useState<DealMessage[]>([])
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [confirmClose, setConfirmClose] = useState(false)
+  const endRef = useRef<HTMLDivElement>(null)
+
+  const reload = useCallback(async () => {
+    try { setDeal(await getDeal(id)) } catch { setDeal(null) }
+  }, [id])
+  useEffect(() => {
+    let off = false
+    void reload()
+    void listDealMessages(id).then((m) => !off && setMsgs(m)).catch(() => undefined)
+    markDealRead(id)
+    const stop = subscribeDeal(id, (m) => {
+      setMsgs((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]))
+      if (m.kind === 'system') void reload()
+      markDealRead(id)
+    })
+    return () => { off = true; stop() }
+  }, [id, reload])
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [msgs.length])
+
+  if (deal === undefined) return <Spinner label="Loading" />
+  if (!deal) return <><PageHeader title="Safe Deal" back="/deals" /><ErrorState message="This deal is not available." /></>
+
+  const mine = deal.members.find((m) => m.user_id === me.id)
+  const canClose = !!mine && mine.role !== 'party' && deal.status === 'open'
+  const nameOf = (uid: string | null) => { const p = deal.members.find((m) => m.user_id === uid)?.profile; return p ? (p.display_name || p.username) : 'Someone' }
+  const showToken = mine?.role === 'creator' && deal.status === 'open' && deal.members.filter((m) => m.role !== 'admin').length < 2
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    const t = text.trim()
+    if (!t || sending) return
+    setSending(true)
+    try { await sendDealMessage(id, t); setText('') } catch (err) { toast.error(errorMessage(err)) }
+    setSending(false)
+  }
+
+  return (
+    <>
+      <PageHeader title={deal.title} back="/deals" />
+      <div className="stack">
+        <GlassPanel padded className="stack">
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            {deal.members.map((m) => (
+              <span key={m.user_id} className="chip" style={{ cursor: 'default' }}>
+                {m.role === 'admin' ? <ShieldCheck size={14} aria-hidden /> : null} {m.profile?.display_name || m.profile?.username || 'User'}{m.role === 'admin' ? ' · Admin' : ''}
+              </span>
+            ))}
+          </div>
+          {deal.amount_note ? <p style={{ margin: 0 }}><strong>Amount:</strong> {deal.amount_note}</p> : null}
+          {deal.terms ? <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}><strong>Terms:</strong> {deal.terms}</p> : null}
+          {showToken ? (
+            <div className="row" style={{ gap: 8 }}>
+              <span className="grow">Invite token: <strong style={{ letterSpacing: 2, fontSize: 18 }}>{deal.token}</strong></span>
+              <Button variant="glass" size="sm" icon={<Copy size={14} />} onClick={() => void navigator.clipboard?.writeText(deal.token).then(() => toast.show('Token copied'), () => undefined)}>Copy</Button>
+            </div>
+          ) : null}
+          <p className="small muted" style={{ margin: 0 }}>{DEAL_NOTICE}</p>
+          {deal.status === 'closed' ? <p className="small"><strong>This deal is closed.</strong></p> : null}
+        </GlassPanel>
+
+        <div className="stack" aria-live="polite" style={{ gap: 6 }}>
+          {msgs.map((m) => m.kind === 'system' ? (
+            <p key={m.id} className="small muted" style={{ textAlign: 'center', margin: '4px 12px' }}>{m.content}</p>
+          ) : (
+            <div key={m.id} style={{ alignSelf: m.sender_id === me.id ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
+              {m.sender_id !== me.id ? <div className="small muted">{nameOf(m.sender_id)}{deal.members.find((x) => x.user_id === m.sender_id)?.role === 'admin' ? ' (Admin)' : ''}</div> : null}
+              <div className="glass" style={{ padding: '8px 12px', borderRadius: 14, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.content}</div>
+              <div className="small muted" style={{ textAlign: m.sender_id === me.id ? 'right' : 'left' }}>{timeAgo(m.created_at)}</div>
+            </div>
+          ))}
+          <div ref={endRef} />
+        </div>
+
+        {deal.status === 'open' ? (
+          <form className="row" style={{ gap: 8 }} onSubmit={(e) => void send(e)}>
+            <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message" aria-label="Message" maxLength={2000} />
+            <Button variant="primary" type="submit" disabled={sending || !text.trim()}>Send</Button>
+          </form>
+        ) : null}
+        {canClose ? <Button variant="glass" onClick={() => setConfirmClose(true)}>Close this deal</Button> : null}
+      </div>
+      <ConfirmDialog
+        open={confirmClose}
+        title="Close this deal?"
+        message="No more messages can be sent. The record stays visible to everyone in the deal."
+        confirmLabel="Close deal"
+        onClose={() => setConfirmClose(false)}
+        onConfirm={async () => { await closeDeal(id); setConfirmClose(false); await reload() }}
+      />
+    </>
+  )
+}

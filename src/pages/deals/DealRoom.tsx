@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Copy, ShieldCheck } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
+import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState, Spinner } from '@/components/ui/Feedback'
@@ -46,7 +47,11 @@ export default function DealRoomPage() {
 
   const mine = deal.members.find((m) => m.user_id === me.id)
   const canClose = !!mine && mine.role !== 'party' && deal.status === 'open'
-  const nameOf = (uid: string | null) => { const p = deal.members.find((m) => m.user_id === uid)?.profile; return p ? (p.display_name || p.username) : 'Someone' }
+  const withNames = (text: string) => text.split(/(@[A-Za-z0-9_.]+)/g).map((part, i) => {
+    if (!part.startsWith('@')) return part
+    const p = deal.members.find((x) => x.profile?.username.toLowerCase() === part.slice(1).toLowerCase())?.profile
+    return p ? <Link key={i} to={`/u/${p.username}`} style={{ fontWeight: 600 }}>{p.display_name || p.username}</Link> : part
+  })
   const showToken = mine?.role === 'creator' && deal.status === 'open' && deal.members.filter((m) => m.role !== 'admin').length < 2
 
   const send = async (e: FormEvent) => {
@@ -65,9 +70,10 @@ export default function DealRoomPage() {
         <GlassPanel padded className="stack">
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             {deal.members.map((m) => (
-              <span key={m.user_id} className="chip" style={{ cursor: 'default' }}>
+              <Link key={m.user_id} to={m.profile ? `/u/${m.profile.username}` : '#'} className="chip" style={{ gap: 6 }}>
+                <Avatar src={m.profile?.avatar_url} name={m.profile?.display_name || m.profile?.username} size="sm" />
                 {m.role === 'admin' ? <ShieldCheck size={14} aria-hidden /> : null} {m.profile?.display_name || m.profile?.username || 'User'}{m.role === 'admin' ? ' · Admin' : ''}
-              </span>
+              </Link>
             ))}
           </div>
           {deal.amount_note ? <p style={{ margin: 0 }}><strong>Amount:</strong> {deal.amount_note}</p> : null}
@@ -83,15 +89,22 @@ export default function DealRoomPage() {
         </GlassPanel>
 
         <div className="stack" aria-live="polite" style={{ gap: 6 }}>
-          {msgs.map((m) => m.kind === 'system' ? (
-            <p key={m.id} className="small muted" style={{ textAlign: 'center', margin: '4px 12px' }}>{m.content}</p>
-          ) : (
-            <div key={m.id} style={{ alignSelf: m.sender_id === me.id ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
-              {m.sender_id !== me.id ? <div className="small muted">{nameOf(m.sender_id)}{deal.members.find((x) => x.user_id === m.sender_id)?.role === 'admin' ? ' (Admin)' : ''}</div> : null}
-              <div className="glass" style={{ padding: '8px 12px', borderRadius: 14, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.content}</div>
-              <div className="small muted" style={{ textAlign: m.sender_id === me.id ? 'right' : 'left' }}>{timeAgo(m.created_at)}</div>
-            </div>
-          ))}
+          {msgs.map((m) => {
+            if (m.kind === 'system') return <p key={m.id} className="small muted" style={{ textAlign: 'center', margin: '4px 12px' }}>{withNames(m.content)}</p>
+            const mineMsg = m.sender_id === me.id
+            const sm = deal.members.find((x) => x.user_id === m.sender_id)
+            const who = sm?.profile
+            return (
+              <div key={m.id} className={`bubble-row ${mineMsg ? 'bubble-row--me' : ''}`} style={{ alignItems: 'flex-end', gap: 6 }}>
+                {!mineMsg ? <Link to={who ? `/u/${who.username}` : '#'} aria-label="Open profile"><Avatar src={who?.avatar_url} name={who?.display_name || who?.username} size="sm" /></Link> : null}
+                <div className={`bubble ${mineMsg ? 'bubble--me' : 'bubble--them'}`}>
+                  {!mineMsg ? <div className="small" style={{ fontWeight: 600 }}>{who?.display_name || who?.username || 'Someone'}{sm?.role === 'admin' ? ' · Admin' : ''}</div> : null}
+                  <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.content}</div>
+                  <div className="bubble__time">{timeAgo(m.created_at)}</div>
+                </div>
+              </div>
+            )
+          })}
           <div ref={endRef} />
         </div>
 

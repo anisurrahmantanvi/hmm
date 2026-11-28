@@ -14,11 +14,13 @@ import { usePresence } from '@/hooks/presence'
 import { describePresence } from '@/lib/presence'
 import { timeAgo } from '@/lib/format'
 import { listChats, listMessageRequestIds, subscribeAnyMessage } from '@/services/chat'
+import { listDealInbox } from '@/services/deals'
 import { listArchivedIds } from '@/services/chatPrefs'
 
 export default function InboxPage() {
   const me = useMe()
   const { data: all, loading, error, reload } = useAsync(listChats, [])
+  const { data: dealItems } = useAsync(() => listDealInbox(me.id), [me.id])
   const { data: reqIds } = useAsync(listMessageRequestIds, [all])
   const { data: archivedIds } = useAsync(listArchivedIds, [all])
   const archivedSet = new Set(archivedIds ?? [])
@@ -83,6 +85,23 @@ export default function InboxPage() {
             <span className="small muted">Ask me anything. Free.</span>
           </div>
         </Link>
+      ) : null}
+
+      {!showRequests && dealItems && dealItems.length ? (
+        <div className="glass" role="list" aria-label="Safe Deals">
+          {dealItems.map((d) => (
+            <Link key={d.id} to={`/deals/${d.id}`} role="listitem" className={`list-row list-row--link ${d.unread > 0 ? 'list-row--unread' : ''}`}>
+              <span className="ai-row__avatar" aria-hidden><Handshake size={24} /></span>
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="row"><strong className="truncate">{d.title}</strong><span className="ai-row__tag">Deal</span><span className="grow" /><span className="small faint">{timeAgo(d.at)}</span></div>
+                <div className="row">
+                  <span className="small muted chat-preview grow">{d.status === 'closed' ? 'Closed · ' : ''}{d.last.replace(/@([A-Za-z0-9_.]+)/g, '$1')}</span>
+                  {d.unread > 0 ? <span className="count-pill" aria-hidden>{d.unread > 99 ? '99+' : d.unread}</span> : null}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
       ) : null}
 
       {loading && !data ? (

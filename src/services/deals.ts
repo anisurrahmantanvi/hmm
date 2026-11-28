@@ -54,3 +54,23 @@ export function subscribeDeal(dealId: string, onMessage: (m: DealMessage) => voi
     .subscribe()
   return () => { void supabase.removeChannel(ch) }
 }
+
+export interface DealInboxItem { id: string; title: string; status: 'open' | 'closed'; last: string; at: string; unread: number }
+/** Deals as conversation rows for the Messages list: last message and unread count per deal. */
+export async function listDealInbox(myId: string): Promise<DealInboxItem[]> {
+  const deals = await listMyDeals()
+  if (!deals.length) return []
+  const { data, error } = await supabase.from('deal_messages').select('deal_id, sender_id, content, created_at').in('deal_id', deals.map((d) => d.id)).order('created_at', { ascending: false }).limit(300)
+  if (error) throw new Error(error.message)
+  const msgs = (data ?? []) as { deal_id: string; sender_id: string | null; content: string; created_at: string }[]
+  return deals.map((d) => {
+    const mine = d.members.find((m) => m.user_id === myId)
+    const mm = msgs.filter((m) => m.deal_id === d.id)
+    const readAt = mine ? new Date(mine.last_read_at).getTime() : 0
+    return {
+      id: d.id, title: d.title, status: d.status,
+      last: mm[0]?.content ?? '', at: mm[0]?.created_at ?? d.created_at,
+      unread: mm.filter((m) => m.sender_id !== myId && new Date(m.created_at).getTime() > readAt).length,
+    }
+  }).sort((a, b) => b.at.localeCompare(a.at))
+}

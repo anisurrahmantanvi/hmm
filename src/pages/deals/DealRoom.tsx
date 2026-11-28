@@ -46,9 +46,11 @@ export default function DealRoomPage() {
   if (!deal) return <><PageHeader title="Safe Deal" back="/deals" /><ErrorState message="This deal is not available." /></>
 
   const mine = deal.members.find((m) => m.user_id === me.id)
-  const canClose = !!mine && mine.role !== 'party' && deal.status === 'open'
+  const canClose = mine?.role === 'admin' && deal.status === 'open'
+  const canAsk = !!mine && mine.role !== 'admin' && deal.status === 'open'
   const withNames = (text: string) => text.split(/(@[A-Za-z0-9_.]+)/g).map((part, i) => {
     if (!part.startsWith('@')) return part
+    if (part.toLowerCase() === '@admin') return <strong key={i}>@admin</strong>
     const p = deal.members.find((x) => x.profile?.username.toLowerCase() === part.slice(1).toLowerCase())?.profile
     return p ? <Link key={i} to={`/u/${p.username}`} style={{ fontWeight: 600 }}>{p.display_name || p.username}</Link> : part
   })
@@ -99,7 +101,7 @@ export default function DealRoomPage() {
                 {!mineMsg ? <Link to={who ? `/u/${who.username}` : '#'} aria-label="Open profile"><Avatar src={who?.avatar_url} name={who?.display_name || who?.username} size="sm" /></Link> : null}
                 <div className={`bubble ${mineMsg ? 'bubble--me' : 'bubble--them'}`}>
                   {!mineMsg ? <div className="small" style={{ fontWeight: 600 }}>{who?.display_name || who?.username || 'Someone'}{sm?.role === 'admin' ? ' · Admin' : ''}</div> : null}
-                  <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.content}</div>
+                  <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{withNames(m.content)}</div>
                   <div className="bubble__time">{timeAgo(m.created_at)}</div>
                 </div>
               </div>
@@ -114,6 +116,7 @@ export default function DealRoomPage() {
             <Button variant="primary" type="submit" disabled={sending || !text.trim()}>Send</Button>
           </form>
         ) : null}
+        {canAsk ? <Button variant="glass" onClick={() => void sendDealMessage(id, '@admin Please close this deal.').catch((err) => toast.error(errorMessage(err)))}>Ask @admin to close this deal</Button> : null}
         {canClose ? <Button variant="glass" onClick={() => setConfirmClose(true)}>Close this deal</Button> : null}
       </div>
       <ConfirmDialog

@@ -42,7 +42,10 @@ export async function listDealMessages(id: string): Promise<DealMessage[]> {
   return (data ?? []) as DealMessage[]
 }
 export async function sendDealMessage(dealId: string, content: string): Promise<void> {
-  const { error } = await supabase.from('deal_messages').insert({ deal_id: dealId, content: content.trim(), kind: 'text' })
+  const { data: sess } = await supabase.auth.getSession()
+  const uid = sess.session?.user.id
+  if (!uid) throw new Error('Please sign in again.')
+  const { error } = await supabase.from('deal_messages').insert({ deal_id: dealId, sender_id: uid, content: content.trim(), kind: 'text' })
   if (error) throw new Error(error.message)
 }
 export function subscribeDeal(dealId: string, onMessage: (m: DealMessage) => void): () => void {

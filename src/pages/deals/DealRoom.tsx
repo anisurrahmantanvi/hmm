@@ -9,6 +9,7 @@ import { ErrorState, Spinner } from '@/components/ui/Feedback'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useToast } from '@/components/ui/Toast'
+import { setScreenSecure } from '@/lib/callKeeper'
 import { timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
 import { closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
@@ -40,6 +41,7 @@ export default function DealRoomPage() {
     })
     return () => { off = true; stop() }
   }, [id, reload])
+  useEffect(() => { setScreenSecure(true); return () => setScreenSecure(false) }, [])
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [msgs.length])
 
   if (deal === undefined) return <Spinner label="Loading" />
@@ -50,10 +52,19 @@ export default function DealRoomPage() {
   const canAsk = !!mine && mine.role !== 'admin' && deal.status === 'open'
   const withNames = (text: string) => text.split(/(@[A-Za-z0-9_.]+)/g).map((part, i) => {
     if (!part.startsWith('@')) return part
-    if (part.toLowerCase() === '@admin') return <strong key={i}>@admin</strong>
+    if (part.toLowerCase() === '@admin') {
+      const ad = deal.members.find((x) => x.role === 'admin')?.profile
+      return ad ? <Link key={i} to={`/u/${ad.username}`} style={{ fontWeight: 700 }}>@admin</Link> : <strong key={i}>@admin</strong>
+    }
     const p = deal.members.find((x) => x.profile?.username.toLowerCase() === part.slice(1).toLowerCase())?.profile
     return p ? <Link key={i} to={`/u/${p.username}`} style={{ fontWeight: 600 }}>{p.display_name || p.username}</Link> : part
   })
+  const at = /(^|\s)@([\w.]*)$/.exec(text)
+  const suggestions = at ? [
+    ...['Please close this deal.', 'I need help with this deal.', 'I have sent the payment.', 'I have received the payment.', 'I have received the item.', 'There is a problem, please check.']
+      .map((t) => ({ key: `a:${t}`, label: `@admin ${t}`, insert: `@admin ${t}` })),
+    ...deal.members.filter((m) => m.role !== 'admin' && m.user_id !== me.id && m.profile).map((m) => ({ key: `u:${m.user_id}`, label: `@${m.profile!.display_name || m.profile!.username}`, insert: `@${m.profile!.username} ` })),
+  ].filter((x) => x.insert.toLowerCase().includes(`@${at[2].toLowerCase()}`) || x.label.toLowerCase().includes(`@${at[2].toLowerCase()}`)) : []
   const showToken = mine?.role === 'creator' && deal.status === 'open' && deal.members.filter((m) => m.role !== 'admin').length < 2
 
   const send = async (e: FormEvent) => {
@@ -110,6 +121,13 @@ export default function DealRoomPage() {
           <div ref={endRef} />
         </div>
 
+        {suggestions.length ? (
+          <div className="glass stack" role="listbox" aria-label="Suggestions" style={{ padding: 6, gap: 2 }}>
+            {suggestions.map((x) => (
+              <button key={x.key} type="button" role="option" aria-selected={false} className="list-row" style={{ textAlign: 'left' }} onClick={() => setText(text.slice(0, at ? at.index + at[1].length : 0) + x.insert)}>{x.label}</button>
+            ))}
+          </div>
+        ) : null}
         {deal.status === 'open' ? (
           <form className="row" style={{ gap: 8 }} onSubmit={(e) => void send(e)}>
             <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message" aria-label="Message" maxLength={2000} />

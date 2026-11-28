@@ -2,6 +2,7 @@ package com.iconnecto.app;
 
 import android.content.Intent;
 import android.os.Build;
+import android.view.WindowManager;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -29,6 +30,21 @@ public class CallKeeperPlugin extends Plugin {
   public void stop(PluginCall call) {
     try {
       getContext().stopService(new Intent(getContext(), CallService.class));
+      call.resolve();
+    } catch (Exception e) {
+      call.reject(e.getMessage());
+    }
+  }
+
+  /** Blocks screenshots and screen recording while a private screen (Safe Deal chat) is open. */
+  @PluginMethod
+  public void secure(PluginCall call) {
+    final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+    try {
+      getActivity().runOnUiThread(() -> {
+        if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+      });
       call.resolve();
     } catch (Exception e) {
       call.reject(e.getMessage());

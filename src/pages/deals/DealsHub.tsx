@@ -59,7 +59,7 @@ export default function DealsHubPage() {
             <input className="input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Agreed amount, if any (e.g. ৳15,000)" aria-label="Amount" maxLength={60} />
             <textarea className="input" rows={4} value={terms} onChange={(e) => setTerms(e.target.value)} placeholder="Terms: what each side will do" aria-label="Terms" maxLength={2000} />
             <Button variant="primary" onClick={() => void create()} disabled={busy}>{busy ? 'Creating…' : 'Create deal and get token'}</Button>
-            <p className="small muted">You get an invite token to send to the other person. A Hmm admin is added to the chat automatically.</p>
+            <p className="small muted">You get an invite token to send to the other person. An iConnecto admin is added to the chat automatically.</p>
           </GlassPanel>
         )}
 

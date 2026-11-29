@@ -33,7 +33,7 @@ jobs:
       - name: Create the Android project
         run: |
           cat > capacitor.config.json <<JSON
-          {"appId":"com.iconnecto.app","appName":"Hmm","webDir":"dist","server":{"url":"${{ inputs.site_url }}","androidScheme":"https"}}
+          {"appId":"com.iconnecto.app","appName":"iConnecto","webDir":"dist","server":{"url":"${{ inputs.site_url }}","androidScheme":"https"}}
           JSON
           npx cap add android
           cp mobile/MainActivity.java mobile/CallService.java mobile/CallKeeperPlugin.java mobile/InAppBrowserPlugin.java mobile/CallRinger.java mobile/AppMessagingService.java android/app/src/main/java/com/iconnecto/app/
@@ -85,11 +85,11 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: hmm-apk
+          name: iconnecto-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
       - name: Publish the APK on a separate branch
         run: |
-          mkdir /tmp/pub && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/pub/Hmm.apk && cd /tmp/pub
+          mkdir /tmp/pub && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/pub/iConnecto.apk && cd /tmp/pub
           git init -q -b built-apk
           git config user.name github-actions && git config user.email actions@github.com
           git add . && git commit -q -m "APK"

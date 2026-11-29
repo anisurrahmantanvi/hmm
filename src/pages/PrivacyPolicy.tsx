@@ -15,12 +15,12 @@ export default function PrivacyPolicyPage() {
         <div className="col" style={{ alignItems: 'center', gap: 10, textAlign: 'center' }}>
           <Logo size={56} />
           <h1>Privacy Policy</h1>
-          <p className="muted small">Hmm · Last updated {UPDATED}</p>
+          <p className="muted small">iConnecto · Last updated {UPDATED}</p>
         </div>
 
         <div className="col" style={{ gap: 14 }}>
           <p>
-            Hmm is a social app for sharing posts, chatting and calling. This page explains what information the app
+            iConnecto is a social app for sharing posts, chatting and calling. This page explains what information the app
             uses, why, who else handles it, and how you can control or delete it.
           </p>
 
@@ -32,8 +32,8 @@ export default function PrivacyPolicyPage() {
             <li><strong>Connections and safety:</strong> who you follow, who follows you, accounts you block, and reports you file.</li>
             <li><strong>Activity status:</strong> when you were last active, so friends can see "Online". You can turn this off in Settings → Privacy and security.</li>
             <li><strong>Calls:</strong> when you call someone, the app stores the call's status and technical set-up messages so the call can connect. Voice and video go directly between the two phones where possible. We do not record calls.</li>
-            <li><strong>Sign-in records:</strong> when you sign in or open the app, we record your IP address and your device or browser type, for security and to stop abuse. You can see your own records in Settings → Login activity. We keep them for 90 days and then delete them. Only a Hmm administrator investigating abuse can look at another person's records, and each look is logged. We do not sell them or use them for advertising, and we do not work out your location from them.</li>
-            <li><strong>Safe Deal chats:</strong> when you create or join a Safe Deal, the deal title, terms, amount note and messages are stored. Every Hmm administrator is added to the deal as a mediator and can read it. Hmm does not hold or move money and cannot guarantee payment or delivery. Deal messages cannot be edited or deleted.</li>
+            <li><strong>Sign-in records:</strong> when you sign in or open the app, we record your IP address and your device or browser type, for security and to stop abuse. You can see your own records in Settings → Login activity. We keep them for 90 days and then delete them. Only an iConnecto administrator investigating abuse can look at another person's records, and each look is logged. We do not sell them or use them for advertising, and we do not work out your location from them.</li>
+            <li><strong>Safe Deal chats:</strong> when you create or join a Safe Deal, the deal title, terms, amount note and messages are stored. Every iConnecto administrator is added to the deal as a mediator and can read it. iConnecto does not hold or move money and cannot guarantee payment or delivery. Deal messages cannot be edited or deleted.</li>
             <li><strong>Notifications:</strong> a push token that identifies your phone so we can send alerts for messages, calls, likes, comments and followers.</li>
           </ul>
 
@@ -52,7 +52,7 @@ export default function PrivacyPolicyPage() {
 
           <h2 className="section-title">Who handles your information</h2>
           <ul>
-            <li><strong>Supabase</strong> stores the database, sign-in, uploaded files and real-time messages for Hmm.</li>
+            <li><strong>Supabase</strong> stores the database, sign-in, uploaded files and real-time messages for iConnecto.</li>
             <li><strong>Google Firebase Cloud Messaging</strong> delivers push notifications. A notification's text, such as the beginning of a message, passes through Google to reach your phone.</li>
             <li><strong>Google (STUN)</strong> helps two phones find each other for a call, which shares network addresses needed to connect.</li>
             <li><strong>GitHub Pages</strong> hosts the app's web pages.</li>
@@ -68,12 +68,12 @@ export default function PrivacyPolicyPage() {
           <p>
             You can delete your account yourself: sign in, then go to Settings → Account Center → Delete account, or use the
             delete page on our website. Your profile is hidden at once, and after a 30-day waiting period (during which you can
-            cancel by signing in) your profile, posts, comments, messages and uploaded files are permanently removed from Hmm. You can also edit or
+            cancel by signing in) your profile, posts, comments, messages and uploaded files are permanently removed from iConnecto. You can also edit or
             delete individual posts and comments at any time.
           </p>
 
           <h2 className="section-title">Children</h2>
-          <p>Hmm is not meant for children under 13, and we do not knowingly collect their information.</p>
+          <p>iConnecto is not meant for children under 13, and we do not knowingly collect their information.</p>
 
           <h2 className="section-title">Changes</h2>
           <p>If this policy changes, the date at the top will change. Significant changes will be announced in the app.</p>
@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage() {
           ) : null}
         </div>
 
-        <p className="small center muted" style={{ textAlign: 'center' }}><Link to="/">Back to Hmm</Link></p>
+        <p className="small center muted" style={{ textAlign: 'center' }}><Link to="/">Back to iConnecto</Link></p>
       </GlassPanel>
     </div>
   )

@@ -178,7 +178,7 @@ export default function DealRoomPage() {
       <ConfirmDialog
         open={confirmDone}
         title="Mark as completed?"
-        message="The deal will be closed as completed. Hmm does not check payment or delivery."
+        message="The deal will be closed as completed. iConnecto does not check payment or delivery."
         confirmLabel="Complete"
         onClose={() => setConfirmDone(false)}
         onConfirm={async () => { await setDealStage(id, 'completed'); setConfirmDone(false); await reload() }}

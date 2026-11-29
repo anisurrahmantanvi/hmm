@@ -28,5 +28,5 @@ jobs:
         run: supabase functions deploy purge-accounts --no-verify-jwt --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy log-login (records the IP of sign-ins, signed-in users only)
         run: supabase functions deploy log-login --yes --project-ref "${{ inputs.project_ref }}"
-      - name: Deploy ai-chat (Hmm AI; signed-in users only, needs secret GEMINI_API_KEY)
+      - name: Deploy ai-chat (iConnecto AI; signed-in users only, needs secret GEMINI_API_KEY)
         run: supabase functions deploy ai-chat --yes --project-ref "${{ inputs.project_ref }}"

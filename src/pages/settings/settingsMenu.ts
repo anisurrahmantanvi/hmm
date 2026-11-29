@@ -88,7 +88,7 @@ const RAW_SECTIONS: SettingsSection[] = [
       { title: 'Report a Problem', to: '/settings/support/problem' },
       { title: 'Terms of Service', to: '/terms' },
       { title: 'Privacy Policy', to: '/privacy-policy' },
-      { title: 'About Hmm', to: '/settings/about' },
+      { title: 'About iConnecto', to: '/settings/about' },
     ],
   },
   {
@@ -278,7 +278,7 @@ const RAW_SECTIONS: SettingsSection[] = [
   {
     title: 'Premium Subscription',
     items: [
-      { title: 'Hmm Premium' },
+      { title: 'iConnecto Premium' },
       { title: 'Subscription Plans' },
       { title: 'Premium Benefits' },
       { title: 'Subscription Management' },

@@ -64,7 +64,7 @@ export default function MarketListingPage() {
             {l.status === 'published' ? <Button variant="glass" icon={<Handshake size={18} />} onClick={() => void act(async () => { nav(`/deals/${await startListingDeal(l.id)}`) }, 'Safe Deal started')}>Start Safe Deal</Button> : null}
           </div>
         )}
-        {!mine ? <p className="small muted">Payments are not in the app. A Safe Deal adds a Hmm admin as mediator but does not hold money. Check the item before you pay, and meet in a safe public place.</p> : null}
+        {!mine ? <p className="small muted">Payments are not in the app. A Safe Deal adds an iConnecto admin as mediator but does not hold money. Check the item before you pay, and meet in a safe public place.</p> : null}
       </div>
     </>
   )

@@ -74,3 +74,26 @@ html[data-theme='dark'] .sd { --sd-bg: #171b18; --sd-card: #20261f; --sd-ink: #e
 .sd-sugg button { text-align: left; background: transparent; border: 0; padding: 10px 12px; border-radius: 10px; color: var(--sd-ink); font: inherit; font-size: 14px; cursor: pointer; }
 .sd-sugg button:active { background: var(--sd-chip); }
 .sd-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 14px 8px; }
+
+/* Marketplace (same private-space look) */
+.sd-search { display: flex; align-items: center; gap: 10px; background: var(--sd-card); border-radius: 16px; padding: 0 14px; min-height: 52px; }
+.sd-search input { flex: 1; background: none; border: 0; outline: 0; color: var(--sd-ink); font: inherit; font-size: 15px; }
+.sd-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.sd-chips::-webkit-scrollbar { display: none; }
+.sd-pill { flex: none; border: 0; border-radius: 999px; padding: 9px 16px; background: var(--sd-card); color: var(--sd-ink); font: inherit; font-size: 14px; cursor: pointer; }
+.sd-pill[aria-pressed='true'] { background: var(--sd-dark); color: var(--sd-on-dark); }
+.sd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sd-prod { background: var(--sd-card); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+.sd-prod__img { aspect-ratio: 1 / 1; background: var(--sd-chip); }
+.sd-prod__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sd-prod__body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+.sd-prod__body strong { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.sd-prod__body .t { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-prod__body .m { font-size: 12px; color: var(--sd-muted); }
+.sd-photo { width: 100%; max-height: 60vh; object-fit: contain; border-radius: 20px; background: var(--sd-card); }
+.sd-thumbs { display: flex; gap: 8px; }
+.sd-thumbs button { width: 58px; height: 58px; padding: 0; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--sd-card); cursor: pointer; }
+.sd-thumbs button[aria-current='true'] { border-color: var(--sd-ink); }
+.sd-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.sd-seller { display: flex; align-items: center; gap: 12px; background: var(--sd-card); border-radius: 18px; padding: 12px 14px; }
+.sd-seller span.n { display: flex; flex-direction: column; }

@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { PackageSearch, Plus, Search, ShieldCheck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, PackageSearch, Plus, Search, ShieldCheck } from 'lucide-react'
 import { useT } from '@/lib/i18n'
-import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/Button'
 import { EmptyState, Spinner } from '@/components/ui/Feedback'
-import { GlassPanel } from '@/components/ui/GlassPanel'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { useAsync } from '@/hooks/common'
 import { formatPrice, listCategories, searchListings } from '@/services/market'
 
 /** Buy & Sell: browse and search listings, post your own. Payments are not in the app, so a deal is between buyer and seller. */
 export default function MarketHomePage() {
   const { lang } = useT()
+  const nav = useNavigate()
   const { data: cats } = useAsync(listCategories, [])
   const [q, setQ] = useState('')
   const [query, setQuery] = useState('')
@@ -20,47 +19,48 @@ export default function MarketHomePage() {
   const { data: items, loading } = useAsync(() => searchListings({ q: query, categoryId: cat }), [query, cat])
 
   return (
-    <>
-      <PageHeader title="Buy & Sell" back actions={<Link to="/market/mine" className="small">My listings</Link>} />
-      <div className="stack">
-        <label className="glass row" style={{ padding: '10px 14px', borderRadius: 14 }}>
-          <Search size={18} aria-hidden />
-          <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products and services" aria-label="Search listings" style={{ background: 'none', border: 0, outline: 0, color: 'inherit' }} />
-        </label>
+    <div className="sd" style={{ margin: '4px 0 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <IconButton label="Back" onClick={() => nav(-1)}><ArrowLeft size={22} /></IconButton>
+        <div className="grow">
+          <div className="sd-eyebrow">iConnecto / Marketplace</div>
+          <h1 className="sd-title">Buy &amp; Sell.</h1>
+        </div>
+        <Link to="/market/mine" className="small" style={{ fontWeight: 600 }}>My listings</Link>
+      </div>
 
-        <GlassPanel padded className="row" style={{ gap: 12 }}>
-          <ShieldCheck size={24} color="var(--accent)" aria-hidden style={{ flex: 'none' }} />
-          <span className="small muted">Payments are not available in the app. Meet in a safe public place, check the item before you pay, and never send money in advance to someone you do not know.</span>
-        </GlassPanel>
+      <label className="sd-search">
+        <Search size={18} aria-hidden />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products and services" aria-label="Search listings" />
+      </label>
 
-        {cats ? (
-          <div className="chip-row">
-            <button type="button" className="chip" aria-pressed={cat === null} onClick={() => setCat(null)}>All</button>
-            {cats.map((c) => (
-              <button key={c.id} type="button" className="chip" aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)}>{lang === 'bn' && c.name_bn ? c.name_bn : c.name}</button>
-            ))}
-          </div>
-        ) : null}
+      <div className="sd-note"><ShieldCheck size={18} aria-hidden style={{ flex: 'none', marginTop: 2 }} /><span>Payments are not available in the app. Meet in a safe public place, check the item before you pay, and never send money in advance to someone you do not know. For bigger deals, open a Safe Deal from the listing.</span></div>
 
-        {loading ? <Spinner label="Loading" /> : null}
-        {items && items.length === 0 ? <EmptyState icon={<PackageSearch size={28} />} title="No listings found" body="Be the first to sell something here." /> : null}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-          {(items ?? []).map((l) => (
-            <Link key={l.id} to={`/market/${l.id}`} className="glass" style={{ borderRadius: 14, overflow: 'hidden', display: 'block' }}>
-              <div className="skeleton" style={{ aspectRatio: '1 / 1' }}>{l.media[0] ? <img src={l.media[0].url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
-              <div style={{ padding: '8px 10px' }}>
-                <strong>{formatPrice(l.price_paisa)}</strong>
-                <div className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</div>
-                {l.location ? <div className="small muted">{l.location}</div> : null}
-              </div>
-            </Link>
+      {cats ? (
+        <div className="sd-chips">
+          <button type="button" className="sd-pill" aria-pressed={cat === null} onClick={() => setCat(null)}>All</button>
+          {cats.map((c) => (
+            <button key={c.id} type="button" className="sd-pill" aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)}>{lang === 'bn' && c.name_bn ? c.name_bn : c.name}</button>
           ))}
         </div>
+      ) : null}
 
-        <div className="form-actions">
-          <Link to="/market/sell" className="btn btn--primary"><Plus size={18} aria-hidden /> Sell something</Link>
-        </div>
+      {loading ? <Spinner label="Loading" /> : null}
+      {items && items.length === 0 ? <EmptyState icon={<PackageSearch size={28} />} title="No listings found" body="Be the first to sell something here." /> : null}
+      <div className="sd-grid">
+        {(items ?? []).map((l) => (
+          <Link key={l.id} to={`/market/${l.id}`} className="sd-prod">
+            <div className="sd-prod__img">{l.media[0] ? <img src={l.media[0].url} alt="" loading="lazy" /> : null}</div>
+            <div className="sd-prod__body">
+              <strong>{formatPrice(l.price_paisa)}</strong>
+              <span className="t">{l.title}</span>
+              {l.location ? <span className="m">{l.location}</span> : null}
+            </div>
+          </Link>
+        ))}
       </div>
-    </>
+
+      <Link to="/market/sell" className="sd-primary" style={{ color: 'var(--sd-on-dark)' }}><Plus size={18} aria-hidden /> Sell something</Link>
+    </div>
   )
 }

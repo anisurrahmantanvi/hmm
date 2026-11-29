@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Handshake, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Handshake, MessageCircle, ShieldCheck } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
 import { Avatar } from '@/components/ui/Avatar'
-import { Button } from '@/components/ui/Button'
+import { IconButton } from '@/components/ui/Button'
 import { ErrorState, Spinner } from '@/components/ui/Feedback'
-import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useToast } from '@/components/ui/Toast'
 import { useAsync } from '@/hooks/common'
@@ -31,41 +30,46 @@ export default function MarketListingPage() {
     try { await fn(); toast.show(msg); then ? then() : setTick((t) => t + 1) } catch (e) { toast.error(errorMessage(e)) }
   }
   return (
-    <>
-      <PageHeader title="Listing" back="/market" />
-      <div className="stack">
-        {l.media.length ? (
-          <>
-            <img src={l.media[photo]?.url} alt={l.title} style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 14, background: '#0002' }} />
-            {l.media.length > 1 ? <div className="row" style={{ gap: 6 }}>{l.media.map((m, i) => <button key={m.url} type="button" aria-label={`Photo ${i + 1}`} onClick={() => setPhoto(i)} style={{ width: 54, height: 54, padding: 0, border: i === photo ? '2px solid var(--accent)' : '2px solid transparent', borderRadius: 8, overflow: 'hidden' }}><img src={m.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></button>)}</div> : null}
-          </>
-        ) : null}
+    <div className="sd" style={{ margin: '4px 0 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <IconButton label="Back" onClick={() => nav('/market')}><ArrowLeft size={22} /></IconButton>
         <div>
-          <h1 style={{ fontSize: 22, margin: 0 }}>{formatPrice(l.price_paisa)}{l.negotiable ? <span className="small muted"> · negotiable</span> : null}</h1>
-          <p style={{ margin: '4px 0' }}>{l.title}</p>
-          <p className="small muted">{[l.condition ? CONDITIONS.find((c) => c.value === l.condition)?.label : null, l.location, timeAgo(l.created_at)].filter(Boolean).join(' · ')}{l.status !== 'published' ? ` · ${l.status}` : ''}</p>
+          <div className="sd-eyebrow">iConnecto / Marketplace</div>
+          <h1 className="sd-title" style={{ fontSize: 24 }}>Listing</h1>
         </div>
-        {l.description ? <GlassPanel padded><p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{l.description}</p></GlassPanel> : null}
-        {l.seller ? (
-          <Link to={`/u/${l.seller.username}`} className="glass row" style={{ padding: 12, borderRadius: 14, gap: 10 }}>
-            <Avatar src={l.seller.avatar_url} name={name} /><span className="grow"><strong>{name}</strong><span className="small muted" style={{ display: 'block' }}>Seller</span></span>
-          </Link>
-        ) : null}
-        {mine ? (
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {l.status === 'published' ? <Button variant="glass" onClick={() => void act(() => setListingStatus(l.id, 'sold'), 'Marked as sold')}>Mark as sold</Button> : null}
-            {l.status === 'published' ? <Button variant="glass" onClick={() => void act(() => setListingStatus(l.id, 'paused'), 'Paused')}>Pause</Button> : null}
-            {l.status !== 'published' ? <Button variant="glass" onClick={() => void act(() => setListingStatus(l.id, 'published'), 'Published again')}>Publish again</Button> : null}
-            <Button variant="glass" onClick={() => { if (window.confirm('Delete this listing?')) void act(() => deleteListing(l.id), 'Deleted', () => nav('/market/mine', { replace: true })) }}>Delete</Button>
-          </div>
-        ) : (
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <Button variant="primary" icon={<MessageCircle size={18} />} onClick={() => void act(async () => { nav(`/messages/${await getOrCreateDm(l.seller_id)}`) }, 'Opening chat')}>Message seller</Button>
-            {l.status === 'published' ? <Button variant="glass" icon={<Handshake size={18} />} onClick={() => void act(async () => { nav(`/deals/${await startListingDeal(l.id)}`) }, 'Safe Deal started')}>Start Safe Deal</Button> : null}
-          </div>
-        )}
-        {!mine ? <p className="small muted">Payments are not in the app. A Safe Deal adds an iConnecto admin as mediator but does not hold money. Check the item before you pay, and meet in a safe public place.</p> : null}
       </div>
-    </>
+      {l.media.length ? (
+        <>
+          <img className="sd-photo" src={l.media[photo]?.url} alt={l.title} />
+          {l.media.length > 1 ? <div className="sd-thumbs">{l.media.map((m, i) => <button key={m.url} type="button" aria-label={`Photo ${i + 1}`} aria-current={i === photo} onClick={() => setPhoto(i)}><img src={m.url} alt="" /></button>)}</div> : null}
+        </>
+      ) : null}
+      <section className="sd-card">
+        <div className="sd-deal__top"><span className="sd-eyebrow">{[l.condition ? CONDITIONS.find((c) => c.value === l.condition)?.label : null, l.location].filter(Boolean).join(' · ') || 'Listing'}</span>{l.status !== 'published' ? <span className="sd-badge">{l.status}</span> : null}</div>
+        <div className="sd-amount" style={{ color: 'var(--sd-ink)' }}>{formatPrice(l.price_paisa)}{l.negotiable ? <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--sd-muted)' }}> · negotiable</span> : null}</div>
+        <p style={{ margin: 0, fontSize: 17 }}>{l.title}</p>
+        <span className="small" style={{ color: 'var(--sd-muted)' }}>{timeAgo(l.created_at)}</span>
+        {l.description ? <p style={{ whiteSpace: 'pre-wrap', margin: 0, color: 'var(--sd-muted)' }}>{l.description}</p> : null}
+      </section>
+      {l.seller ? (
+        <Link to={`/u/${l.seller.username}`} className="sd-seller">
+          <Avatar src={l.seller.avatar_url} name={name} /><span className="n"><strong>{name}</strong><span className="small" style={{ color: 'var(--sd-muted)' }}>Seller</span></span>
+        </Link>
+      ) : null}
+      {mine ? (
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {l.status === 'published' ? <button type="button" className="sd-ghost" onClick={() => void act(() => setListingStatus(l.id, 'sold'), 'Marked as sold')}>Mark as sold</button> : null}
+          {l.status === 'published' ? <button type="button" className="sd-ghost" onClick={() => void act(() => setListingStatus(l.id, 'paused'), 'Paused')}>Pause</button> : null}
+          {l.status !== 'published' ? <button type="button" className="sd-ghost" onClick={() => void act(() => setListingStatus(l.id, 'published'), 'Published again')}>Publish again</button> : null}
+          <button type="button" className="sd-ghost" onClick={() => { if (window.confirm('Delete this listing?')) void act(() => deleteListing(l.id), 'Deleted', () => nav('/market/mine', { replace: true })) }}>Delete</button>
+        </div>
+      ) : (
+        <div className="stack" style={{ gap: 8 }}>
+          {l.status === 'published' ? <button type="button" className="sd-primary" onClick={() => void act(async () => { nav(`/deals/${await startListingDeal(l.id)}`) }, 'Safe Deal started')}><Handshake size={18} aria-hidden /> Start Safe Deal</button> : null}
+          <button type="button" className="sd-ghost" onClick={() => void act(async () => { nav(`/messages/${await getOrCreateDm(l.seller_id)}`) }, 'Opening chat')}><MessageCircle size={18} aria-hidden /> Message seller</button>
+        </div>
+      )}
+      {!mine ? <div className="sd-note"><ShieldCheck size={18} aria-hidden style={{ flex: 'none', marginTop: 2 }} /><span>Payments are not in the app. A Safe Deal adds an iConnecto admin as mediator but does not hold money. Check the item before you pay, and meet in a safe public place.</span></div> : null}
+    </div>
   )
 }

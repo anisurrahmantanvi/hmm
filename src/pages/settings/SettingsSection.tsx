@@ -47,7 +47,7 @@ export default function SettingsSectionPage() {
                 </button>
               ))}
             </div>
-            <p className="small faint">Settings, menus and main screens are translated. Some screens are still in English.</p>
+            <p className="small faint">Bangla, English and Hindi cover most screens. Other languages cover only the main menus and common buttons and were translated by AI without review by native speakers. Anything not translated stays in English.</p>
           </GlassPanel>
         ) : null}
         {sec.inline === 'themes' ? (

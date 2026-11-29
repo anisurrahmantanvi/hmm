@@ -1,9 +1,11 @@
 import { BN, HI } from './strings'
 import { BN_APP, HI_APP } from './strings-app'
+import { BN_DEALS, HI_DEALS } from './strings-deals'
+import { MORE } from './strings-more'
 import { setDomTranslation } from './domTranslate'
 
-const ALL_BN = { ...BN_APP, ...BN }
-const ALL_HI = { ...HI_APP, ...HI }
+const ALL_BN = { ...BN_APP, ...BN_DEALS, ...BN }
+const ALL_HI = { ...HI_APP, ...HI_DEALS, ...HI }
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
@@ -12,7 +14,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * (or more Bengali strings) never breaks a screen. To translate more of the app, add keys to `en` and `bn` and
  * replace the literal with t('your.key').
  */
-export type Lang = 'en' | 'bn' | 'hi'
+export type Lang = 'en' | 'bn' | 'hi' | 'es' | 'fr' | 'pt' | 'id' | 'tr' | 'ar' | 'ur'
 const KEY = 'iconnecto-lang'
 
 const en = {
@@ -119,13 +121,20 @@ const hi: Partial<Record<MessageKey, string>> = {
   'settings.theme.dark': 'डार्क',
 }
 
-const DICTS: Record<Lang, Partial<Record<MessageKey, string>>> = { en, bn, hi }
+const DICTS: Record<string, Partial<Record<MessageKey, string>>> = {
+  en, bn, hi,
+  ...Object.fromEntries(Object.entries(MORE).map(([code, v]) => [code, v.core])),
+}
 
 export const LANGUAGES: { value: Lang; label: string }[] = [
   { value: 'en', label: 'English' },
   { value: 'bn', label: 'বাংলা' },
   { value: 'hi', label: 'हिन्दी' },
+  ...Object.entries(MORE).map(([code, v]) => ({ value: code as Lang, label: v.label })),
 ]
+const RTL: Lang[] = ['ar', 'ur']
+/** On-screen text dictionary for a language (null = leave the English text as it is). */
+const domDict = (l: Lang): Record<string, string> | null => (l === 'en' ? null : l === 'bn' ? ALL_BN : l === 'hi' ? ALL_HI : MORE[l]?.ui ?? null)
 
 interface I18nApi {
   lang: Lang
@@ -140,7 +149,7 @@ const I18nContext = createContext<I18nApi | null>(null)
 function readStored(): Lang {
   try {
     const v = localStorage.getItem(KEY)
-    if (v === 'en' || v === 'bn' || v === 'hi') return v
+    if (v && LANGUAGES.some((l) => l.value === v)) return v as Lang
   } catch {
     /* storage unavailable */
   }
@@ -152,7 +161,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    setDomTranslation(lang === 'bn' ? ALL_BN : lang === 'hi' ? ALL_HI : null)
+    document.documentElement.dir = RTL.includes(lang) ? 'rtl' : 'ltr'
+    setDomTranslation(domDict(lang))
   }, [lang])
 
   const setLang = useCallback((l: Lang) => {
@@ -165,7 +175,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const t = useCallback((key: MessageKey) => DICTS[lang][key] ?? en[key], [lang])
-  const tx = useCallback((text: string) => (lang === 'bn' ? ALL_BN[text] : lang === 'hi' ? ALL_HI[text] : undefined) ?? text, [lang])
+  const tx = useCallback((text: string) => domDict(lang)?.[text] ?? text, [lang])
   const value = useMemo(() => ({ lang, setLang, t, tx }), [lang, setLang, t, tx])
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }

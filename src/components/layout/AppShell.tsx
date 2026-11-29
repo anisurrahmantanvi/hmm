@@ -93,7 +93,9 @@ export function AppShell() {
   }, [])
   // Conversations and calls need the full screen on a phone, so the tab bar is hidden there.
   // Both hooks must run on every render (`||` would skip the second one and break React's hook order).
-  const inChat = useMatch('/messages/:chatId')
+  const inMsgChat = useMatch('/messages/:chatId')
+  const inDeal = useMatch('/deals/:dealId')
+  const inChat = inMsgChat ?? inDeal
   const inCall = useMatch('/call/:callId')
   const immersive = !!inChat || !!inCall
   const { pathname } = useLocation()

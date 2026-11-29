@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Copy, ShieldCheck } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Copy, Handshake, Send, ShieldCheck } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
 import { Avatar } from '@/components/ui/Avatar'
-import { Button } from '@/components/ui/Button'
+import { Button, IconButton } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState, Spinner } from '@/components/ui/Feedback'
 import { GlassPanel } from '@/components/ui/GlassPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { chatLookStyle } from '@/lib/chatLook'
 import { useToast } from '@/components/ui/Toast'
 import { setScreenSecure } from '@/lib/callKeeper'
-import { timeAgo } from '@/lib/format'
+import { clockTime } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
 import { closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
 import { DEAL_NOTICE } from './dealNotice'
@@ -18,6 +19,7 @@ import { DEAL_NOTICE } from './dealNotice'
 export default function DealRoomPage() {
   const { id = '' } = useParams()
   const me = useMe()
+  const navigate = useNavigate()
   const toast = useToast()
   const [deal, setDeal] = useState<DealRow | null | undefined>(undefined)
   const [msgs, setMsgs] = useState<DealMessage[]>([])
@@ -76,12 +78,26 @@ export default function DealRoomPage() {
     setSending(false)
   }
 
+  const others = deal.members.filter((m) => m.user_id !== me.id && m.profile)
+  const lastDay = (i: number) => i === 0 || new Date(msgs[i - 1].created_at).toDateString() !== new Date(msgs[i].created_at).toDateString()
   return (
-    <>
-      <PageHeader title={deal.title} back="/deals" />
-      <div className="stack">
-        <GlassPanel padded className="stack">
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+    <div className="chat-view" style={chatLookStyle() as React.CSSProperties}>
+      <header className="chat-header">
+        <IconButton label="Back" onClick={() => navigate('/messages')}><ArrowLeft size={22} /></IconButton>
+        <div className="row grow chat-header__who" style={{ minWidth: 0 }}>
+          <Handshake size={24} aria-hidden style={{ flex: 'none' }} />
+          <span style={{ minWidth: 0 }}>
+            <strong className="truncate" style={{ display: 'block' }}>{deal.title}</strong>
+            <span className="small muted truncate" style={{ display: 'block' }}>
+              {deal.status === 'closed' ? 'Closed · ' : 'Safe Deal · '}{others.map((m) => m.profile!.display_name || m.profile!.username).join(', ')}
+            </span>
+          </span>
+        </div>
+      </header>
+
+      <div className="chat-scroll" role="log" aria-live="polite" aria-label="Deal conversation">
+        <div className="glass stack" style={{ padding: 12, margin: '4px 0 10px', borderRadius: 16 }}>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             {deal.members.map((m) => (
               <Link key={m.user_id} to={m.profile ? `/u/${m.profile.username}` : '#'} className="chip" style={{ gap: 6 }}>
                 <Avatar src={m.profile?.avatar_url} name={m.profile?.display_name || m.profile?.username} size="sm" />
@@ -98,45 +114,55 @@ export default function DealRoomPage() {
             </div>
           ) : null}
           <p className="small muted" style={{ margin: 0 }}>{DEAL_NOTICE}</p>
-          {deal.status === 'closed' ? <p className="small"><strong>This deal is closed.</strong></p> : null}
-        </GlassPanel>
+          {deal.status === 'closed' ? <p className="small" style={{ margin: 0 }}><strong>This deal is closed.</strong></p> : null}
+        </div>
 
-        <div className="stack" aria-live="polite" style={{ gap: 6 }}>
-          {msgs.map((m) => {
-            if (m.kind === 'system') return <p key={m.id} className="small muted" style={{ textAlign: 'center', margin: '4px 12px' }}>{withNames(m.content)}</p>
-            const mineMsg = m.sender_id === me.id
-            const sm = deal.members.find((x) => x.user_id === m.sender_id)
-            const who = sm?.profile
-            return (
-              <div key={m.id} className={`bubble-row ${mineMsg ? 'bubble-row--me' : ''}`} style={{ alignItems: 'flex-end', gap: 6 }}>
+        {msgs.map((m, i) => {
+          const day = lastDay(i) ? <div className="chat-day">{new Date(m.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</div> : null
+          if (m.kind === 'system') return <div key={m.id} className="chat-item">{day}<p className="small muted" style={{ textAlign: 'center', margin: '4px 12px' }}>{withNames(m.content)}</p></div>
+          const mineMsg = m.sender_id === me.id
+          const sm = deal.members.find((x) => x.user_id === m.sender_id)
+          const who = sm?.profile
+          return (
+            <div key={m.id} className="chat-item">
+              {day}
+              <div className={`bubble-row ${mineMsg ? 'bubble-row--me' : ''}`} style={{ alignItems: 'flex-end', gap: 6 }}>
                 {!mineMsg ? <Link to={who ? `/u/${who.username}` : '#'} aria-label="Open profile"><Avatar src={who?.avatar_url} name={who?.display_name || who?.username} size="sm" /></Link> : null}
                 <div className={`bubble ${mineMsg ? 'bubble--me' : 'bubble--them'}`}>
                   {!mineMsg ? <div className="small" style={{ fontWeight: 600 }}>{who?.display_name || who?.username || 'Someone'}{sm?.role === 'admin' ? ' · Admin' : ''}</div> : null}
                   <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{withNames(m.content)}</div>
-                  <div className="bubble__time">{timeAgo(m.created_at)}</div>
+                  <div className="bubble__time">{clockTime(m.created_at)}</div>
                 </div>
               </div>
-            )
-          })}
-          <div ref={endRef} />
-        </div>
-
-        {suggestions.length ? (
-          <div className="glass stack" role="listbox" aria-label="Suggestions" style={{ padding: 6, gap: 2 }}>
-            {suggestions.map((x) => (
-              <button key={x.key} type="button" role="option" aria-selected={false} className="list-row" style={{ textAlign: 'left' }} onClick={() => setText(text.slice(0, at ? at.index + at[1].length : 0) + x.insert)}>{x.label}</button>
-            ))}
-          </div>
-        ) : null}
-        {deal.status === 'open' ? (
-          <form className="row" style={{ gap: 8 }} onSubmit={(e) => void send(e)}>
-            <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message" aria-label="Message" maxLength={2000} />
-            <Button variant="primary" type="submit" disabled={sending || !text.trim()}>Send</Button>
-          </form>
-        ) : null}
-        {canAsk ? <Button variant="glass" onClick={() => void sendDealMessage(id, '@admin Please close this deal.').catch((err) => toast.error(errorMessage(err)))}>Ask @admin to close this deal</Button> : null}
-        {canClose ? <Button variant="glass" onClick={() => setConfirmClose(true)}>Close this deal</Button> : null}
+            </div>
+          )
+        })}
+        <div ref={endRef} />
       </div>
+
+      {suggestions.length ? (
+        <div className="glass stack" role="listbox" aria-label="Suggestions" style={{ padding: 6, gap: 2 }}>
+          {suggestions.map((x) => (
+            <button key={x.key} type="button" role="option" aria-selected={false} className="list-row" style={{ textAlign: 'left' }} onClick={() => setText(text.slice(0, at ? at.index + at[1].length : 0) + x.insert)}>{x.label}</button>
+          ))}
+        </div>
+      ) : null}
+      {canAsk ? <Button variant="glass" size="sm" onClick={() => void sendDealMessage(id, '@admin Please close this deal.').catch((err) => toast.error(errorMessage(err)))}>Ask @admin to close this deal</Button> : null}
+      {canClose ? <Button variant="glass" size="sm" onClick={() => setConfirmClose(true)}>Close this deal</Button> : null}
+      {deal.status === 'open' ? (
+        <form className="glass composer" onSubmit={(e) => void send(e)}>
+          <textarea
+            rows={1}
+            aria-label="Message"
+            placeholder="Message  (type @ for suggestions)"
+            maxLength={2000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); void send(e as unknown as FormEvent) } }}
+          />
+          <IconButton label="Send message" type="submit" disabled={sending || !text.trim()} active={!!text.trim()}><Send size={22} /></IconButton>
+        </form>
+      ) : null}
       <ConfirmDialog
         open={confirmClose}
         title="Close this deal?"
@@ -145,6 +171,6 @@ export default function DealRoomPage() {
         onClose={() => setConfirmClose(false)}
         onConfirm={async () => { await closeDeal(id); setConfirmClose(false); await reload() }}
       />
-    </>
+    </div>
   )
 }

@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/Toast'
 import { setScreenSecure } from '@/lib/callKeeper'
 import { clockTime } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
-import { closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
+import { setDealStage, closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
 import { DEAL_NOTICE } from './dealNotice'
 
 export default function DealRoomPage() {
@@ -26,6 +26,7 @@ export default function DealRoomPage() {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
+  const [confirmDone, setConfirmDone] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
 
   const reload = useCallback(async () => {
@@ -51,6 +52,7 @@ export default function DealRoomPage() {
 
   const mine = deal.members.find((m) => m.user_id === me.id)
   const canClose = mine?.role === 'admin' && deal.status === 'open'
+  const isParty = mine?.role === 'creator' || mine?.role === 'party'
   const canAsk = !!mine && mine.role !== 'admin' && deal.status === 'open'
   const withNames = (text: string) => text.split(/(@[A-Za-z0-9_.]+)/g).map((part, i) => {
     if (!part.startsWith('@')) return part
@@ -113,6 +115,13 @@ export default function DealRoomPage() {
               <Button variant="glass" size="sm" icon={<Copy size={14} />} onClick={() => void navigator.clipboard?.writeText(deal.token).then(() => toast.show('Token copied'), () => undefined)}>Copy</Button>
             </div>
           ) : null}
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }} aria-label="Deal progress">
+          {([['agreed', 'Agreed'], ['paid', 'Payment sent'], ['delivered', 'Delivered'], ['completed', 'Completed']] as const).map(([k, label], i) => {
+            const order = ['agreed', 'paid', 'delivered', 'completed']
+            const on = order.indexOf(deal.stage) >= i
+            return <span key={k} className="chip" style={{ cursor: 'default', opacity: on ? 1 : 0.45, fontWeight: on ? 700 : 400 }}>{on ? '✓ ' : ''}{label}</span>
+          })}
+          </div>
           <p className="small muted" style={{ margin: 0 }}>{DEAL_NOTICE}</p>
           {deal.status === 'closed' ? <p className="small" style={{ margin: 0 }}><strong>This deal is closed.</strong></p> : null}
         </div>
@@ -147,6 +156,9 @@ export default function DealRoomPage() {
           ))}
         </div>
       ) : null}
+      {isParty && deal.status === 'open' && deal.stage === 'agreed' ? <Button variant="glass" size="sm" onClick={() => void setDealStage(id, 'paid').catch((err) => toast.error(errorMessage(err)))}>I sent the payment</Button> : null}
+      {isParty && deal.status === 'open' && deal.stage !== 'delivered' ? <Button variant="glass" size="sm" onClick={() => void setDealStage(id, 'delivered').catch((err) => toast.error(errorMessage(err)))}>Item / service delivered</Button> : null}
+      {canClose ? <Button variant="primary" size="sm" onClick={() => setConfirmDone(true)}>Mark deal completed</Button> : null}
       {canAsk ? <Button variant="glass" size="sm" onClick={() => void sendDealMessage(id, '@admin Please close this deal.').catch((err) => toast.error(errorMessage(err)))}>Ask @admin to close this deal</Button> : null}
       {canClose ? <Button variant="glass" size="sm" onClick={() => setConfirmClose(true)}>Close this deal</Button> : null}
       {deal.status === 'open' ? (
@@ -163,6 +175,14 @@ export default function DealRoomPage() {
           <IconButton label="Send message" type="submit" disabled={sending || !text.trim()} active={!!text.trim()}><Send size={22} /></IconButton>
         </form>
       ) : null}
+      <ConfirmDialog
+        open={confirmDone}
+        title="Mark as completed?"
+        message="The deal will be closed as completed. Hmm does not check payment or delivery."
+        confirmLabel="Complete"
+        onClose={() => setConfirmDone(false)}
+        onConfirm={async () => { await setDealStage(id, 'completed'); setConfirmDone(false); await reload() }}
+      />
       <ConfirmDialog
         open={confirmClose}
         title="Close this deal?"

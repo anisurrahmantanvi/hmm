@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
+import { Handshake, MessageCircle } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -12,6 +12,7 @@ import { useAsync } from '@/hooks/common'
 import { timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
 import { getOrCreateDm } from '@/services/chat'
+import { startListingDeal } from '@/services/deals'
 import { CONDITIONS, deleteListing, formatPrice, getListing, setListingStatus } from '@/services/market'
 
 export default function MarketListingPage() {
@@ -58,9 +59,12 @@ export default function MarketListingPage() {
             <Button variant="glass" onClick={() => { if (window.confirm('Delete this listing?')) void act(() => deleteListing(l.id), 'Deleted', () => nav('/market/mine', { replace: true })) }}>Delete</Button>
           </div>
         ) : (
-          <Button variant="primary" icon={<MessageCircle size={18} />} onClick={() => void act(async () => { nav(`/messages/${await getOrCreateDm(l.seller_id)}`) }, 'Opening chat')}>Message seller</Button>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Button variant="primary" icon={<MessageCircle size={18} />} onClick={() => void act(async () => { nav(`/messages/${await getOrCreateDm(l.seller_id)}`) }, 'Opening chat')}>Message seller</Button>
+            {l.status === 'published' ? <Button variant="glass" icon={<Handshake size={18} />} onClick={() => void act(async () => { nav(`/deals/${await startListingDeal(l.id)}`) }, 'Safe Deal started')}>Start Safe Deal</Button> : null}
+          </div>
         )}
-        {!mine ? <p className="small muted">Payments are not in the app. Check the item before you pay, and meet in a safe public place.</p> : null}
+        {!mine ? <p className="small muted">Payments are not in the app. A Safe Deal adds a Hmm admin as mediator but does not hold money. Check the item before you pay, and meet in a safe public place.</p> : null}
       </div>
     </>
   )

@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import { PROFILE_LITE } from '@/lib/api'
 import type { ProfileLite } from '@/types/db'
 
-export interface Deal { id: string; creator_id: string; title: string; terms: string; amount_note: string | null; token: string; status: 'open' | 'closed'; created_at: string; closed_at: string | null }
+export interface Deal { id: string; creator_id: string; title: string; terms: string; amount_note: string | null; token: string; status: 'open' | 'closed'; stage: 'agreed' | 'paid' | 'delivered' | 'completed'; listing_id: string | null; created_at: string; closed_at: string | null }
 export interface DealMember { user_id: string; role: 'creator' | 'party' | 'admin'; last_read_at: string; profile: ProfileLite | null }
 export interface DealMessage { id: string; deal_id: string; sender_id: string | null; kind: 'text' | 'system'; content: string; created_at: string }
 export interface DealRow extends Deal { members: DealMember[] }
@@ -19,6 +19,15 @@ export async function joinDeal(token: string): Promise<string> {
   const { data, error } = await supabase.rpc('join_deal', { p_token: token })
   if (error) throw new Error(error.message)
   return data as string
+}
+export async function startListingDeal(listingId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('start_listing_deal', { p_listing: listingId })
+  if (error) throw new Error(error.message)
+  return data as string
+}
+export async function setDealStage(id: string, stage: 'paid' | 'delivered' | 'completed'): Promise<void> {
+  const { error } = await supabase.rpc('set_deal_stage', { p_deal: id, p_stage: stage })
+  if (error) throw new Error(error.message)
 }
 export async function closeDeal(id: string): Promise<void> {
   const { error } = await supabase.rpc('close_deal', { p_deal: id })

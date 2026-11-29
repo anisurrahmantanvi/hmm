@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -51,14 +53,26 @@ public final class CallRinger {
     nm.notify(NOTIF_ID, b.build());
 
     try {
-      int raw = ctx.getResources().getIdentifier("iconnecto_ring", "raw", ctx.getPackageName());
-      if (raw != 0) {
-        player = MediaPlayer.create(ctx, raw);
-        if (player != null) {
-          player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-          player.setLooping(true);
-          player.start();
+      // The phone's own default ringtone; falls back to the bundled sound if it cannot be played.
+      AudioAttributes attrs = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+      try {
+        Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        MediaPlayer mp = new MediaPlayer();
+        mp.setAudioAttributes(attrs);
+        mp.setDataSource(ctx, uri);
+        mp.setLooping(true);
+        mp.prepare();
+        mp.start();
+        player = mp;
+      } catch (Exception e) {
+        player = null;
+      }
+      if (player == null) {
+        int raw = ctx.getResources().getIdentifier("iconnecto_ring", "raw", ctx.getPackageName());
+        if (raw != 0) {
+          player = MediaPlayer.create(ctx, raw);
+          if (player != null) { player.setAudioAttributes(attrs); player.setLooping(true); player.start(); }
         }
       }
       Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);

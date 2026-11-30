@@ -98,6 +98,32 @@ html[data-theme='dark'] .sd { --sd-bg: #171b18; --sd-card: #20261f; --sd-ink: #e
 .sd-seller { display: flex; align-items: center; gap: 12px; background: var(--sd-card); border-radius: 18px; padding: 12px 14px; }
 .sd-seller span.n { display: flex; flex-direction: column; }
 
-/* Keep the pages below the phone's status bar / camera cut-out. */
-.sd:not(.sd-room) { margin-top: calc(var(--safe-top) + 4px) !important; }
+/* Full-bleed pages (no grey strips at the sides), kept below the phone's status bar / camera cut-out. */
+.sd:not(.sd-room) {
+  margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0 !important;
+  border-radius: 0; min-height: 100dvh;
+  padding: calc(var(--safe-top) + 12px) 18px calc(28px + var(--safe-bottom));
+}
 .sd-head { padding-top: calc(10px + var(--safe-top)); }
+
+/* Marketplace v2 */
+.sd-top { display: flex; align-items: center; gap: 6px; }
+.sd-top .sd-eyebrow { flex: 1; }
+.sd-sub { margin: -6px 2px 0; font-size: 14px; color: var(--sd-muted); }
+.sd-aware { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: var(--sd-chip); color: var(--sd-ink); border-radius: 16px; padding: 14px 16px; font: inherit; cursor: pointer; }
+.sd-aware strong { display: block; font-size: 16px; font-weight: 600; }
+.sd-aware small { color: var(--sd-muted); font-size: 13px; }
+.sd-aware .chev { margin-left: auto; transition: transform .15s; flex: none; }
+.sd-aware[aria-expanded='true'] .chev { transform: rotate(90deg); }
+.sd-aware-body { margin: -6px 0 0; padding: 12px 16px; background: var(--sd-chip); border-radius: 0 0 16px 16px; font-size: 13px; line-height: 1.55; color: var(--sd-muted); }
+.sd-cats { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.sd-cats::-webkit-scrollbar { display: none; }
+.sd-cat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 76px; border: 1px solid transparent; border-radius: 16px; background: var(--sd-card); color: var(--sd-ink); font: inherit; font-size: 13px; text-align: center; padding: 10px 6px; cursor: pointer; }
+.sd-cat[aria-pressed='true'] { background: var(--sd-dark); color: var(--sd-on-dark); }
+.sd-sec { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px 0; }
+.sd-sec h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.sd-sec button { border: 0; background: none; color: var(--sd-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.sd-prod { position: relative; }
+.sd-prod__img { aspect-ratio: 4 / 5; }
+.sd-prod__share { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(20,24,20,.55); color: #fff; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); }
+.sd-prod__cat { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--sd-muted); }

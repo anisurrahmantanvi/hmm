@@ -23,6 +23,7 @@ const CreatorInsightsPage = lazy(() => import('@/pages/settings/CreatorInsights'
 const CloseFriendsPage = lazy(() => import('@/pages/settings/CloseFriends'))
 const RestrictedPage = lazy(() => import('@/pages/settings/Restricted'))
 const ChatDisappearingPage = lazy(() => import('@/pages/ChatDisappearing'))
+const ChatMediaPage = lazy(() => import('@/pages/ChatMedia'))
 const LoginActivityPage = lazy(() => import('@/pages/settings/LoginActivity'))
 const DealsHubPage = lazy(() => import('@/pages/deals/DealsHub'))
 const DealRoomPage = lazy(() => import('@/pages/deals/DealRoom'))
@@ -137,6 +138,7 @@ export function App() {
                 <Route path="/settings/close-friends" element={<CloseFriendsPage />} />
                 <Route path="/settings/restricted" element={<RestrictedPage />} />
                 <Route path="/messages/:chatId/disappearing" element={<ChatDisappearingPage />} />
+                <Route path="/messages/:chatId/media" element={<ChatMediaPage />} />
                 <Route path="/settings/login-activity" element={<LoginActivityPage />} />
                 <Route path="/deals" element={<DealsHubPage />} />
                 <Route path="/deals/:id" element={<DealRoomPage />} />

@@ -1,3 +1,4 @@
+import { previewOf } from '@/lib/attach'
 import { PeerBadge } from '@/components/ui/PeerBadge'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -136,7 +137,7 @@ export default function InboxPage() {
                   </div>
                   <div className="row">
                     <span className="small muted chat-preview grow">
-                      {c.last_message_preview ? <RichText text={c.last_message_preview} plain /> : 'Say hello 👋'}
+                      {c.last_message_preview ? <RichText text={previewOf(c.last_message_preview)} plain /> : 'Say hello 👋'}
                     </span>
                     {c.unread_count > 0 ? (
                       <span className="count-pill" aria-hidden>{c.unread_count > 99 ? '99+' : c.unread_count}</span>

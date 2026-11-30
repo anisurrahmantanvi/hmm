@@ -18,28 +18,28 @@ export function StoryTray() {
   const mine = groups.find((g) => g.author.id === me.id)
   const others = groups.filter((g) => g.author.id !== me.id)
   const nm = (u: { display_name: string | null; username: string }) => u.display_name || u.username
+  const bgOf = (g: StoryGroup): React.CSSProperties => {
+    const st = g.stories[g.stories.length - 1]
+    if (st?.image_url) return { backgroundImage: `url("${st.image_url}")` }
+    return { background: st?.bg || 'linear-gradient(160deg,#2f6b3a,#7fb53a)' }
+  }
+  const card = (g: StoryGroup, label: string) => (
+    <Link key={g.author.id} to={`/stories/${g.author.id}`} className={`hv-sc${g.allSeen ? ' is-seen' : ''}`} style={bgOf(g)} aria-label={`${label}'s story`}>
+      <span className="hv-sc__ring"><Avatar src={g.author.avatar_url} name={nm(g.author)} size="sm" /></span>
+      {!g.stories[g.stories.length - 1]?.image_url && g.stories[g.stories.length - 1]?.body ? <span className="hv-sc__txt">{g.stories[g.stories.length - 1].body}</span> : null}
+      <span className="hv-sc__name">{label}</span>
+    </Link>
+  )
   return (
     <section className="hv-stories" aria-label="Stories">
       <div className="hv-stories__row">
-        <div className="hv-story hv-story--add">
-          <Link to="/stories/new" aria-label="Add to your story" className="hv-story__pic">
-            <Avatar src={me.avatar_url} name={nm(me)} size="xl" />
-            <span className="hv-story__plus"><Plus size={16} aria-hidden /></span>
-          </Link>
-          <span className="hv-story__name">Add Story</span>
-        </div>
-        {mine ? (
-          <Link to={`/stories/${me.id}`} className={`hv-story hv-story--card${mine.allSeen ? ' is-seen' : ''}`} aria-label="Open your story">
-            <span className="hv-story__pic"><Avatar src={me.avatar_url} name={nm(me)} size="xl" /></span>
-            <span className="hv-story__name">Your story</span>
-          </Link>
-        ) : null}
-        {others.map((g) => (
-          <Link key={g.author.id} to={`/stories/${g.author.id}`} className={`hv-story hv-story--card${g.allSeen ? ' is-seen' : ''}`} aria-label={`${nm(g.author)}'s story`}>
-            <span className="hv-story__pic"><Avatar src={g.author.avatar_url} name={nm(g.author)} size="xl" /></span>
-            <span className="hv-story__name">{nm(g.author)}</span>
-          </Link>
-        ))}
+        <Link to="/stories/new" className="hv-sc hv-sc--create" aria-label="Create story">
+          <span className="hv-sc__top"><Avatar src={me.avatar_url} name={nm(me)} size="xl" /></span>
+          <span className="hv-sc__plus"><Plus size={20} aria-hidden /></span>
+          <span className="hv-sc__label">Create story</span>
+        </Link>
+        {mine ? card(mine, 'Your story') : null}
+        {others.map((g) => card(g, nm(g.author)))}
       </div>
     </section>
   )

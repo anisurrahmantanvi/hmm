@@ -65,8 +65,8 @@ export default function HomePage() {
       </header>
 
       <div className="stack feed-bleed home-v2">
-        <StoryTray />
         <ComposerBar />
+        <StoryTray />
         {showNudge ? (
           <GlassPanel padded sheen>
             <div className="row">

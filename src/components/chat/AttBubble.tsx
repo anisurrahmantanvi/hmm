@@ -64,17 +64,18 @@ export function AttBubble({ att }: { att: Att }) {
       </Link>
     )
   }
-  const when = new Date(att.at)
+  const ev = att as Extract<Att, { k: 'event' }>
+  const when = new Date(ev.at)
   return (
     <div className="att-card att-card--col">
       <span className="small muted">📅 Event</span>
-      <strong>{att.t}</strong>
-      <span className="small">{Number.isNaN(when.getTime()) ? att.at : when.toLocaleString()}{att.w ? ` · ${att.w}` : ''}</span>
+      <strong>{ev.t}</strong>
+      <span className="small">{Number.isNaN(when.getTime()) ? ev.at : when.toLocaleString()}{ev.w ? ` · ${ev.w}` : ''}</span>
       <button
         type="button"
         className="att-btn"
         onClick={() => {
-          const blob = new Blob([eventIcs(att.t, att.at, att.w)], { type: 'text/calendar' })
+          const blob = new Blob([eventIcs(ev.t, ev.at, ev.w)], { type: 'text/calendar' })
           const a = document.createElement('a')
           a.href = URL.createObjectURL(blob)
           a.download = 'event.ics'

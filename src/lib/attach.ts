@@ -36,7 +36,7 @@ export function previewOf(content: string): string {
   if (!att) return content
   const label =
     att.k === 'image' ? '📷 Photo' : att.k === 'file' ? `📄 ${att.n}` : att.k === 'audio' ? '🎵 Audio' : att.k === 'voice' ? '🎤 Voice message'
-    : att.k === 'loc' ? '📍 Location' : att.k === 'contact' ? `👤 Contact @${att.u}` : `📅 ${att.t}`
+    : att.k === 'loc' ? '📍 Location' : att.k === 'contact' ? `👤 Contact @${att.u}` : `📅 ${(att as Extract<Att, { k: 'event' }>).t}`
   return text ? `${label} ${text}` : label
 }
 

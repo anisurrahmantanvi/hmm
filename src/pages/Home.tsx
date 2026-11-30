@@ -5,7 +5,6 @@ import { useAuth } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
 import { ComposerBar } from '@/components/feed/ComposerBar'
 import { StoryTray } from '@/components/feed/StoryTray'
-import { ReelStrip } from '@/components/feed/ReelStrip'
 import { PostFeed } from '@/components/feed/PostFeed'
 import { Button } from '@/components/ui/Button'
 import { GlassPanel } from '@/components/ui/GlassPanel'
@@ -49,7 +48,6 @@ export default function HomePage() {
     setRefreshKey((k) => k + 1)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
-  const [tab, setTab] = useState<'all' | 'following' | 'foryou' | 'favorites'>('all')
   const [nudgeHidden, setNudgeHidden] = useState(onboardingDismissed)
 
   const showNudge = !!profile && !profile.avatar_url && !profile.bio && !nudgeHidden
@@ -72,7 +70,6 @@ export default function HomePage() {
       <div className="stack feed-bleed home-v2">
         <StoryTray />
         <ComposerBar />
-        <ReelStrip />
         {showNudge ? (
           <GlassPanel padded sheen>
             <div className="row">
@@ -104,18 +101,13 @@ export default function HomePage() {
           </div>
         ) : null}
 
-        <div className="chip-row hv-chips" role="group" aria-label="Feed">
-          {([['all', 'All'], ['following', 'Following'], ['foryou', 'For You'], ['favorites', 'Favorites']] as const).map(([id, label]) => (
-            <button key={id} type="button" className="chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
-          ))}
-        </div>
         <PostFeed
-          source={tab === 'favorites' ? { kind: 'favorites' } : tab === 'following' ? { kind: 'home' } : tab === 'foryou' ? { kind: 'discover' } : { kind: 'explore' }}
+          source={{ kind: 'explore' }}
           refreshKey={refreshKey}
           empty={{
             icon: <Sparkles size={28} />,
-            title: tab === 'favorites' ? 'No favorites yet' : tab === 'following' ? 'Nothing from people you follow yet' : 'Nothing here yet',
-            body: tab === 'favorites' ? 'Add accounts from the post menu (Add to Favorites), then their latest posts show here.' : 'Be the first to share something.',
+            title: 'Nothing here yet',
+            body: 'Be the first to share something.',
             action: <Link to="/create" className="btn btn--primary">Create a post</Link>,
           }}
         />

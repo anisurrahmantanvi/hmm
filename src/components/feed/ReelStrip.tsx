@@ -15,7 +15,7 @@ export function ReelStrip({ authorId = null, title = 'Reels' }: { authorId?: str
   }, [authorId])
   if (!items.length) return null
   return (
-    <section className="glass" style={{ padding: '10px 0 12px', borderRadius: 0 }} aria-label={title}>
+    <section className="glass hv-card" style={{ padding: '12px 0 14px' }} aria-label={title}>
       <div className="row" style={{ padding: '0 14px 8px' }}>
         <strong className="grow row" style={{ gap: 6 }}><Clapperboard size={18} aria-hidden /> {title}</strong>
         <Link to="/reels" className="small">See all</Link>

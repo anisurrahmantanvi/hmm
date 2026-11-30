@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUp, MessageCircle, Search, Sparkles, SquarePlus } from 'lucide-react'
+import { ArrowUp, Bell, Plus, Search, Sparkles } from 'lucide-react'
 import { useAuth } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
 import { ComposerBar } from '@/components/feed/ComposerBar'
@@ -9,7 +9,6 @@ import { ReelStrip } from '@/components/feed/ReelStrip'
 import { PostFeed } from '@/components/feed/PostFeed'
 import { Button } from '@/components/ui/Button'
 import { GlassPanel } from '@/components/ui/GlassPanel'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { latestFeedTime } from '@/services/posts'
 import { markOnboardingDone, onboardingDismissed } from '@/pages/auth/onboardingKey'
 
@@ -50,32 +49,27 @@ export default function HomePage() {
     setRefreshKey((k) => k + 1)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
-  const [favOnly, setFavOnly] = useState(false)
+  const [tab, setTab] = useState<'all' | 'following' | 'foryou' | 'favorites'>('all')
   const [nudgeHidden, setNudgeHidden] = useState(onboardingDismissed)
 
   const showNudge = !!profile && !profile.avatar_url && !profile.bio && !nudgeHidden
 
   return (
     <>
-      <PageHeader
-        title="iConnecto"
-        actions={
-          <div className="row">
-            <Link to="/create" className="icon-btn" aria-label="Create a post"><SquarePlus size={24} /></Link>
-            <Link to="/discover" className="icon-btn" aria-label="Search"><Search size={22} /></Link>
-            <Link
-              to="/messages"
-              className="icon-btn"
-              aria-label={badges.unreadMessages ? `Messages, ${badges.unreadMessages} unread` : 'Messages'}
-            >
-              <MessageCircle size={22} />
-              {badges.unreadMessages > 0 ? <span className="badge badge--dot" aria-hidden /> : null}
-            </Link>
-          </div>
-        }
-      />
+      <header className="hv-head">
+        <div className="grow">
+          <h1 className="hv-logo">iConnecto</h1>
+          <div className="hv-tag"><span>Connect</span><i>•</i><span>Share</span><i>•</i><span>Grow</span></div>
+        </div>
+        <Link to="/create" className="hv-round" aria-label="Create a post"><Plus size={24} /></Link>
+        <Link to="/discover" className="hv-round" aria-label="Search"><Search size={21} /></Link>
+        <Link to="/notifications" className="hv-round" aria-label={badges.unreadNotifications ? `Notifications, ${badges.unreadNotifications} unread` : 'Notifications'}>
+          <Bell size={21} />
+          {badges.unreadNotifications > 0 ? <span className="hv-badge" aria-hidden>{badges.unreadNotifications > 99 ? '99+' : badges.unreadNotifications}</span> : null}
+        </Link>
+      </header>
 
-      <div className="stack feed-bleed">
+      <div className="stack feed-bleed home-v2">
         <StoryTray />
         <ComposerBar />
         <ReelStrip />
@@ -110,17 +104,18 @@ export default function HomePage() {
           </div>
         ) : null}
 
-        <div className="chip-row" role="group" aria-label="Feed">
-          <button type="button" className="chip" aria-pressed={!favOnly} onClick={() => setFavOnly(false)}>All</button>
-          <button type="button" className="chip" aria-pressed={favOnly} onClick={() => setFavOnly(true)}>Favorites</button>
+        <div className="chip-row hv-chips" role="group" aria-label="Feed">
+          {([['all', 'All'], ['following', 'Following'], ['foryou', 'For You'], ['favorites', 'Favorites']] as const).map(([id, label]) => (
+            <button key={id} type="button" className="chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
+          ))}
         </div>
         <PostFeed
-          source={favOnly ? { kind: 'favorites' } : { kind: 'explore' }}
+          source={tab === 'favorites' ? { kind: 'favorites' } : tab === 'following' ? { kind: 'home' } : tab === 'foryou' ? { kind: 'discover' } : { kind: 'explore' }}
           refreshKey={refreshKey}
           empty={{
             icon: <Sparkles size={28} />,
-            title: favOnly ? 'No favorites yet' : 'Nothing here yet',
-            body: favOnly ? 'Add accounts from the post menu (Add to Favorites), then their latest posts show here.' : 'Be the first to share something.',
+            title: tab === 'favorites' ? 'No favorites yet' : tab === 'following' ? 'Nothing from people you follow yet' : 'Nothing here yet',
+            body: tab === 'favorites' ? 'Add accounts from the post menu (Add to Favorites), then their latest posts show here.' : 'Be the first to share something.',
             action: <Link to="/create" className="btn btn--primary">Create a post</Link>,
           }}
         />

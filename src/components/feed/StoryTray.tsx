@@ -17,25 +17,25 @@ export function StoryTray() {
   if (groups === null) return null
   const mine = groups.find((g) => g.author.id === me.id)
   const others = groups.filter((g) => g.author.id !== me.id)
-  const ring = (seen: boolean): React.CSSProperties => ({ padding: 2, borderRadius: '50%', border: `2px solid ${seen ? 'var(--border, #8884)' : 'var(--accent)'}`, display: 'inline-flex' })
+  const nm = (u: { display_name: string | null; username: string }) => u.display_name || u.username
   return (
-    <section className="glass" style={{ padding: '10px 0', borderRadius: 0 }} aria-label="Stories">
-      <div style={{ display: 'flex', gap: 14, overflowX: 'auto', padding: '0 14px' }}>
-        <div style={{ flex: 'none', width: 68, textAlign: 'center' }}>
+    <section className="hv-stories" aria-label="Stories">
+      <div className="hv-stories__row">
+        <div className="hv-story hv-story--add">
           {mine ? (
-            <Link to={`/stories/${me.id}`} aria-label="Open your story" style={ring(true)}><Avatar src={me.avatar_url} name={me.display_name || me.username} size="lg" /></Link>
+            <Link to={`/stories/${me.id}`} aria-label="Open your story" className="hv-story__pic"><Avatar src={me.avatar_url} name={nm(me)} size="xl" /></Link>
           ) : (
-            <Link to="/stories/new" aria-label="Add to your story" style={{ position: 'relative', display: 'inline-flex' }}>
-              <Avatar src={me.avatar_url} name={me.display_name || me.username} size="lg" />
-              <span style={{ position: 'absolute', right: -2, bottom: -2, background: 'var(--accent)', color: '#fff', borderRadius: '50%', width: 20, height: 20, display: 'grid', placeItems: 'center' }}><Plus size={14} aria-hidden /></span>
+            <Link to="/stories/new" aria-label="Add to your story" className="hv-story__pic">
+              <Avatar src={me.avatar_url} name={nm(me)} size="xl" />
+              <span className="hv-story__plus"><Plus size={16} aria-hidden /></span>
             </Link>
           )}
-          <div className="small" style={{ marginTop: 4 }}>{mine ? 'Your story' : 'Add story'}</div>
+          <span className="hv-story__name">{mine ? 'Your story' : 'Add Story'}</span>
         </div>
         {others.map((g) => (
-          <Link key={g.author.id} to={`/stories/${g.author.id}`} style={{ flex: 'none', width: 68, textAlign: 'center' }} aria-label={`${g.author.display_name || g.author.username}'s story`}>
-            <span style={ring(g.allSeen)}><Avatar src={g.author.avatar_url} name={g.author.display_name || g.author.username} size="lg" /></span>
-            <div className="small" style={{ marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.author.display_name || g.author.username}</div>
+          <Link key={g.author.id} to={`/stories/${g.author.id}`} className={`hv-story hv-story--card${g.allSeen ? ' is-seen' : ''}`} aria-label={`${nm(g.author)}'s story`}>
+            <span className="hv-story__pic"><Avatar src={g.author.avatar_url} name={nm(g.author)} size="xl" /></span>
+            <span className="hv-story__name">{nm(g.author)}</span>
           </Link>
         ))}
       </div>

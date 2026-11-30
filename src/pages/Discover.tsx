@@ -6,6 +6,7 @@ import type { Page, ProfileLite } from '@/types/db'
 import { useMe } from '@/app/AuthProvider'
 import { CommunityList } from '@/components/communities/CommunityList'
 import { PostFeed } from '@/components/feed/PostFeed'
+import { ReelStrip } from '@/components/feed/ReelStrip'
 import { UserList } from '@/components/profile/UserList'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SearchBox } from '@/components/ui/SearchBox'
@@ -75,7 +76,7 @@ export default function DiscoverPage() {
 
   return (
     <>
-      <PageHeader title="Discover" />
+      <PageHeader title="Explore" />
       <div className="stack">
         <SearchBox
           label="Search people, posts and communities"
@@ -83,6 +84,7 @@ export default function DiscoverPage() {
           value={q}
           onChange={setQ}
         />
+        {!q ? <ReelStrip /> : null}
         {!q && recent.length ? (
           <div className="col">
             <div className="row">

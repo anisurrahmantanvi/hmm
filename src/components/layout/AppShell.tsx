@@ -6,10 +6,7 @@ import { unlockAudioOnFirstTouch } from '@/lib/ringtone'
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom'
 import { Bell, Bookmark, Clapperboard, Compass, Home, MessageCircle, Plus, Settings, User, Users, WifiOff, type LucideIcon } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
-import { LayoutChooser } from '@/components/layout/LayoutChooser'
-import { useDisplayPrefs } from '@/lib/displayPrefs'
 import { showTestBanner, testAdsOn } from '@/lib/ads'
-import { ArcNav } from '@/components/layout/ArcNav'
 import { useAuth } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
 import { useOnline } from '@/hooks/common'
@@ -51,8 +48,8 @@ function NavItem({ to, icon: Icon, label, badge = 0, end, create, iconOnly }: Na
 /** Signed-in layout: Thumb Arc navigation (one round button that opens the app as arcs). */
 export function AppShell() {
   const { t } = useT()
-  const { layout } = useDisplayPrefs()
-  const arc = layout === 'arc'
+  // The new design uses one bottom bar for everyone (the old floating Thumb Arc button is retired).
+  const arc = false
   useEffect(() => { if (testAdsOn()) void showTestBanner() }, [])
   const { profile } = useAuth()
   const badges = useBadges()
@@ -139,32 +136,13 @@ export function AppShell() {
         </Suspense>
       </main>
 
-      {!immersive && arc ? (
-        <ArcNav
-          createTo={createPath}
-          inner={[
-            { to: '/', icon: Home, label: t('nav.home'), end: true },
-            { to: '/reels', icon: Clapperboard, label: 'Reels' },
-            { to: '/discover', icon: Compass, label: t('nav.discover') },
-            { to: msgPath, icon: MessageCircle, label: t('nav.messages'), badge: badges.unreadMessages },
-          ]}
-          outer={[
-            { to: notifPath, icon: Bell, label: t('nav.notifications'), badge: badges.unreadNotifications },
-            { to: profilePath, icon: User, label: t('nav.profile') },
-            { to: '/communities', icon: Users, label: t('nav.communities') },
-            { to: '/saved', icon: Bookmark, label: t('nav.saved') },
-            { to: settingsPath, icon: Settings, label: t('nav.settings') },
-          ]}
-        />
-      ) : null}
-
       {!immersive && !arc ? (
-        <nav className="glass bottom-nav bottom-nav--icons" aria-label="Main navigation">
-          <NavItem to="/" icon={Home} label={t('nav.home')} end iconOnly />
-          <NavItem to="/reels" icon={Clapperboard} label="Reels" iconOnly />
-          <NavItem to="/discover" icon={Compass} label={t('nav.discover')} iconOnly />
-          <NavItem to={notifPath} icon={Bell} label={t('nav.notifications')} badge={badges.unreadNotifications} iconOnly />
-          <NavItem to={profilePath} icon={User} label={t('nav.profile')} iconOnly />
+        <nav className="glass bottom-nav bottom-nav--v2" aria-label="Main navigation">
+          <NavItem to="/" icon={Home} label="Home" end />
+          <NavItem to="/friend-requests" icon={Users} label="Friends" />
+          <NavItem to="/discover" icon={Compass} label="Explore" />
+          <NavItem to={msgPath} icon={MessageCircle} label="Chat" badge={badges.unreadMessages} />
+          <NavItem to={profilePath} icon={User} label="Profile" />
         </nav>
       ) : null}
 
@@ -175,7 +153,7 @@ export function AppShell() {
       ) : null}
 
       <IncomingCallListener />
-      {layout === null ? <LayoutChooser /> : null}
+      
     </div>
     </CallProvider>
   )

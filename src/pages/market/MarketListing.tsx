@@ -10,7 +10,8 @@ import { useToast } from '@/components/ui/Toast'
 import { useAsync } from '@/hooks/common'
 import { timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
-import { getOrCreateDm } from '@/services/chat'
+import { getOrCreateDm, sendMessage } from '@/services/chat'
+import { appUrl } from '@/lib/base'
 import { startListingDeal } from '@/services/deals'
 import { CONDITIONS, deleteListing, formatPrice, getListing, setListingStatus } from '@/services/market'
 
@@ -28,6 +29,13 @@ export default function MarketListingPage() {
   const name = l.seller?.display_name || l.seller?.username || 'Seller'
   const act = async (fn: () => Promise<void>, msg: string, then?: () => void) => {
     try { await fn(); toast.show(msg); then ? then() : setTick((t) => t + 1) } catch (e) { toast.error(errorMessage(e)) }
+  }
+  /** Sends the seller a message with the product name, price and link, so they know which listing this is about (once per listing every 6 hours). */
+  const introduceListing = async (chatId: string) => {
+    const key = `iconnecto.listingMsg.${l.id}`
+    try { const last = Number(localStorage.getItem(key)); if (last && Date.now() - last < 6 * 3600_000) return } catch { /* storage unavailable: send anyway */ }
+    await sendMessage(chatId, `Hi! I am interested in this listing:\n${l.title} · ${formatPrice(l.price_paisa)}\n${appUrl(`/market/${l.id}`)}`)
+    try { localStorage.setItem(key, String(Date.now())) } catch { /* ignore */ }
   }
   return (
     <div className="sd" style={{ margin: '4px 0 16px' }}>
@@ -66,7 +74,7 @@ export default function MarketListingPage() {
       ) : (
         <div className="stack" style={{ gap: 8 }}>
           {l.status === 'published' ? <button type="button" className="sd-primary" onClick={() => void act(async () => { nav(`/deals/${await startListingDeal(l.id)}`) }, 'Safe Deal started')}><Handshake size={18} aria-hidden /> Start Safe Deal</button> : null}
-          <button type="button" className="sd-ghost" onClick={() => void act(async () => { nav(`/messages/${await getOrCreateDm(l.seller_id)}`) }, 'Opening chat')}><MessageCircle size={18} aria-hidden /> Message seller</button>
+          <button type="button" className="sd-ghost" onClick={() => void act(async () => { const chat = await getOrCreateDm(l.seller_id); await introduceListing(chat); nav(`/messages/${chat}`) }, 'Opening chat')}><MessageCircle size={18} aria-hidden /> Message seller</button>
         </div>
       )}
       {!mine ? <div className="sd-note"><ShieldCheck size={18} aria-hidden style={{ flex: 'none', marginTop: 2 }} /><span>Payments are not in the app. A Safe Deal adds an iConnecto admin as mediator but does not hold money. Check the item before you pay, and meet in a safe public place.</span></div> : null}

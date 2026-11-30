@@ -1,11 +1,12 @@
 import { PeerBadge } from '@/components/ui/PeerBadge'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertCircle, Archive, ArrowLeft, Flag, MessageCircle, Phone, PhoneMissed, Send, Timer, UserRound, Video, WifiOff, X } from 'lucide-react'
+import { AlertCircle, Archive, ArrowLeft, Flag, Handshake, MessageCircle, Phone, PhoneMissed, Plus, Send, Timer, UserRound, Video, WifiOff, X } from 'lucide-react'
 import type { Message, MessageReaction } from '@/types/db'
 import { useMe } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
 import { ForwardDialog } from '@/components/chat/ForwardDialog'
+import { ListingCard } from '@/components/chat/ListingCard'
 import { MessageSheet } from '@/components/chat/MessageSheet'
 import { ActionMenu, type MenuItem } from '@/components/ui/ActionMenu'
 import { PresenceAvatar } from '@/components/ui/PresenceAvatar'
@@ -80,6 +81,7 @@ export default function ChatPage() {
   const [text, setText] = useState('')
   const [live, setLive] = useState<Live>('connecting')
   const [toDelete, setToDelete] = useState<Message | null>(null)
+  const [plus, setPlus] = useState(false)
   const [sheet, setSheet] = useState<Message | null>(null)
   const [forwarding, setForwarding] = useState<string | null>(null)
   const [editing, setEditing] = useState<Message | null>(null)
@@ -319,14 +321,16 @@ export default function ChatPage() {
         setArchived(chatId, true).then(() => { toast.show('Chat archived'); navigate('/messages') }, (e) => toast.error(errorMessage(e)))
       },
     },
+    { label: 'Safe Deal', icon: <Handshake size={18} />, onSelect: () => navigate('/deals') },
     { label: 'Disappearing messages', icon: <Timer size={18} />, onSelect: () => navigate(`/messages/${chatId}/disappearing`) },
     { label: 'Report', icon: <Flag size={18} />, danger: true, onSelect: () => navigate(`/report/user/${peer.other_id}`) },
   ]
 
+  const look = chatLookStyle()
   let lastDay = ''
   const lastMineId = [...ordered].reverse().find((x) => x.sender_id === me.id && x.kind !== 'call')?.id
   return (
-    <div className="chat-view" style={chatLookStyle() as React.CSSProperties}>
+    <div className={`chat-view${Object.keys(look).length ? '' : ' sd-chat'}`} style={look as React.CSSProperties}>
       <header className="chat-header">
         <IconButton label="Back to messages" onClick={() => navigate('/messages')}><ArrowLeft size={22} /></IconButton>
         <Link to={`/u/${peer.other_username}`} className="row grow chat-header__who" aria-label={`Open ${name}'s profile`}>
@@ -377,6 +381,7 @@ export default function ChatPage() {
               </div>
             )
           }
+          const lid = /\/market\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(m.content)?.[1]
           const grouped = new Map<string, { n: number; mine: boolean }>()
           for (const r of reactions) {
             if (r.message_id !== m.id) continue
@@ -403,7 +408,8 @@ export default function ChatPage() {
                   }}
                 >
                   {m.forwarded ? <div className="bubble__fwd">Forwarded</div> : null}
-                  <RichText text={m.content} jumbo />
+                  {lid ? <ListingCard id={lid} /> : null}
+                  <RichText text={lid ? m.content.replace(/https?:\/\/\S+\/market\/\S+/i, '').trim() : m.content} jumbo />
                   <div className="bubble__time">{m.edited_at ? 'edited · ' : ''}{clockTime(m.created_at)}</div>
                 </div>
               </div>
@@ -468,7 +474,15 @@ export default function ChatPage() {
           </div>
         </div>
       ) : (
+      <>
+      {plus ? (
+        <div className="sd-plus" role="menu" aria-label="More">
+          <button type="button" role="menuitem" onClick={() => navigate('/deals')}><span><Handshake size={22} aria-hidden /></span>Safe Deal</button>
+          <button type="button" role="menuitem" onClick={() => navigate(`/messages/${chatId}/disappearing`)}><span><Timer size={22} aria-hidden /></span>Disappearing</button>
+        </div>
+      ) : null}
       <form className="glass composer" onSubmit={submit}>
+        <IconButton label="More" aria-expanded={plus} onClick={() => setPlus(!plus)}><Plus size={22} /></IconButton>
         <EmojiButton
           label="Add emoji"
           small={false}
@@ -495,6 +509,7 @@ export default function ChatPage() {
           <Send size={22} />
         </IconButton>
       </form>
+      </>
       )}
 
       <MessageSheet

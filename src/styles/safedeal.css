@@ -168,3 +168,20 @@ html[data-theme='dark'] .sd-chat-chat { --sd-bg: #171b18; --sd-card: #20261f; --
 .att-search { background: transparent; border: 0; color: inherit; outline: none; min-width: 0; }
 .att-rec { width: 10px; height: 10px; border-radius: 50%; background: #d33; animation: attpulse 1s infinite; }
 @keyframes attpulse { 50% { opacity: .3; } }
+
+/* Card look for lists: every row of a list (messages, settings, notifications, people) is its own rounded card. */
+.glass:has(> .list-row:first-child) {
+  background: transparent; border: 0; box-shadow: none; border-radius: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.glass:has(> .list-row:first-child) > .list-row {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+  padding: 14px var(--space-4);
+}
+.glass:has(> .list-row:first-child) > .list-row + .list-row { border-top: 1px solid var(--glass-border); }
+.glass:has(> .list-row:first-child) > .list-row--unread { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.glass:has(> .list-row:first-child) > a.list-row:active { transform: scale(.99); }

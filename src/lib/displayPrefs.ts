@@ -33,7 +33,7 @@ export function applyDisplayPrefs(p: DisplayPrefs = getDisplayPrefs()): void {
   r.classList.toggle('high-contrast', p.highContrast)
   r.classList.toggle('data-saver', p.dataSaver)
   r.classList.toggle('minimal', p.minimal)
-  r.classList.toggle('arc', false)
+  r.classList.toggle('arc', p.layout === 'arc')
   r.classList.toggle('obsidian', p.look === 'obsidian')
 }
 

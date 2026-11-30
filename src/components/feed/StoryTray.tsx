@@ -22,16 +22,18 @@ export function StoryTray() {
     <section className="hv-stories" aria-label="Stories">
       <div className="hv-stories__row">
         <div className="hv-story hv-story--add">
-          {mine ? (
-            <Link to={`/stories/${me.id}`} aria-label="Open your story" className="hv-story__pic"><Avatar src={me.avatar_url} name={nm(me)} size="xl" /></Link>
-          ) : (
-            <Link to="/stories/new" aria-label="Add to your story" className="hv-story__pic">
-              <Avatar src={me.avatar_url} name={nm(me)} size="xl" />
-              <span className="hv-story__plus"><Plus size={16} aria-hidden /></span>
-            </Link>
-          )}
-          <span className="hv-story__name">{mine ? 'Your story' : 'Add Story'}</span>
+          <Link to="/stories/new" aria-label="Add to your story" className="hv-story__pic">
+            <Avatar src={me.avatar_url} name={nm(me)} size="xl" />
+            <span className="hv-story__plus"><Plus size={16} aria-hidden /></span>
+          </Link>
+          <span className="hv-story__name">Add Story</span>
         </div>
+        {mine ? (
+          <Link to={`/stories/${me.id}`} className={`hv-story hv-story--card${mine.allSeen ? ' is-seen' : ''}`} aria-label="Open your story">
+            <span className="hv-story__pic"><Avatar src={me.avatar_url} name={nm(me)} size="xl" /></span>
+            <span className="hv-story__name">Your story</span>
+          </Link>
+        ) : null}
         {others.map((g) => (
           <Link key={g.author.id} to={`/stories/${g.author.id}`} className={`hv-story hv-story--card${g.allSeen ? ' is-seen' : ''}`} aria-label={`${nm(g.author)}'s story`}>
             <span className="hv-story__pic"><Avatar src={g.author.avatar_url} name={nm(g.author)} size="xl" /></span>

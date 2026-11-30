@@ -111,7 +111,7 @@ export default function MenuPage() {
           <Tile to="/communities" icon={<Users size={24} />} label={tx('Communities')} hint="Join your community" c1="#0a84ff" c2="#3aa0ff" />
           <Tile to="/reels" icon={<Film size={24} />} label={"iClips"} hint="Short videos & reels" c1="#ff5a3d" c2="#ff2e7e" />
           <Tile to="/saved" icon={<Bookmark size={24} />} label={"Collections"} hint="Save your favorites" c1="#ffb020" c2="#ff8a00" />
-          <Tile to="/discover" icon={<Compass size={24} />} label={"Discover"} hint="Explore more content" c1="#12b5a6" c2="#1fd1a0" />
+          <Tile to="/discover" icon={<Compass size={24} />} label={"Explore"} hint="People, posts & reels" c1="#12b5a6" c2="#1fd1a0" />
           <Tile to={acting ? `/page/${acting.slug}/notifications` : '/notifications'} icon={<Bell size={24} />} label={"Activity"} hint="Check your activity" c1="#ff9f1c" c2="#ff6b3d" badge={acting ? 0 : badges.unreadNotifications} />
           <Tile to="/pages" icon={<Flag size={24} />} label={"Pages"} hint="Manage your pages" c1="#5b5bf0" c2="#8b5cf6" />
           <Tile to="/market" icon={<ShoppingBag size={24} />} label={"Buy & Sell"} hint="Buy, sell & trade" c1="#22c55e" c2="#0fa968" />

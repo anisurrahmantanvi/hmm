@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUp, Bell, Plus, Search, Sparkles } from 'lucide-react'
+import { ArrowUp, Menu, Plus, Search, Sparkles } from 'lucide-react'
 import { useAuth } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
 import { ComposerBar } from '@/components/feed/ComposerBar'
@@ -57,14 +57,11 @@ export default function HomePage() {
       <header className="hv-head">
         <div className="grow">
           <h1 className="hv-logo">iConnecto</h1>
-          <div className="hv-tag"><span>Connect</span><i>•</i><span>Share</span><i>•</i><span>Grow</span></div>
+
         </div>
         <Link to="/create" className="hv-round" aria-label="Create a post"><Plus size={24} /></Link>
         <Link to="/discover" className="hv-round" aria-label="Search"><Search size={21} /></Link>
-        <Link to="/notifications" className="hv-round" aria-label={badges.unreadNotifications ? `Notifications, ${badges.unreadNotifications} unread` : 'Notifications'}>
-          <Bell size={21} />
-          {badges.unreadNotifications > 0 ? <span className="hv-badge" aria-hidden>{badges.unreadNotifications > 99 ? '99+' : badges.unreadNotifications}</span> : null}
-        </Link>
+        <Link to="/menu" className="hv-round" aria-label="Menu"><Menu size={22} /></Link>
       </header>
 
       <div className="stack feed-bleed home-v2">

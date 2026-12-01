@@ -26,6 +26,9 @@ import { THEMES } from '@/lib/profileThemes'
 import { getProfileStyle, DEFAULT_STYLE } from '@/services/profileStyle'
 import { getProfileAbout, getProfileByUsername } from '@/services/profiles'
 
+/** Profile backgrounds (themes and photos) are switched off on purpose. The code stays; set to true to bring them back. */
+const SHOW_BACKGROUNDS = false as boolean
+
 export default function ProfilePage() {
   const { username = '' } = useParams()
   const me = useMe()
@@ -51,8 +54,8 @@ export default function ProfilePage() {
   const themeCss = THEMES.find((t) => t.id === style.theme)?.css ?? 'none'
   const wrapStyle: React.CSSProperties & Record<string, string> = {}
   if (style.accent) { wrapStyle['--accent'] = style.accent; wrapStyle['--accent-2'] = style.accent }
-  if (style.background_url) { wrapStyle.backgroundImage = `linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.28)), url("${style.background_url}")`; wrapStyle.backgroundSize = 'cover'; wrapStyle.backgroundPosition = 'center'; wrapStyle.backgroundAttachment = 'fixed' }
-  else if (themeCss !== 'none') wrapStyle.backgroundImage = themeCss
+  if (SHOW_BACKGROUNDS && style.background_url) { wrapStyle.backgroundImage = `linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.28)), url("${style.background_url}")`; wrapStyle.backgroundSize = 'cover'; wrapStyle.backgroundPosition = 'center'; wrapStyle.backgroundAttachment = 'fixed' }
+  else if (SHOW_BACKGROUNDS && themeCss !== 'none') wrapStyle.backgroundImage = themeCss
   const aboutCard = style.show_about ? <ProfileAbout about={about} joinedAt={profile?.created_at ?? ''} bio={profile?.bio} isMe={isMe} /> : null
   const [friendState, setFriendState] = useState<FriendState>('none')
   const [friendsCount, setFriendsCount] = useState<number | null>(null)

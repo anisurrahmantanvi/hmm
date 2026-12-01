@@ -12,6 +12,9 @@ import { DEFAULT_STYLE, getProfileStyle, saveProfileStyle, type ProfileStyle } f
 import { removeImages, uploadImage } from '@/services/storage'
 
 /** Theme, accent colour, background photo, layout, display options and music of your own profile. */
+/** Profile backgrounds (themes and photos) are switched off on purpose. The code stays; set to true to bring them back. */
+const SHOW_BACKGROUNDS = false as boolean
+
 export default function ProfileCustomizationPage() {
   const me = useMe()
   const toast = useToast()
@@ -65,6 +68,7 @@ export default function ProfileCustomizationPage() {
       <div className="stack">
         {!installed ? <p className="small muted" role="status">Profile customization will be available after the next database update.</p> : null}
 
+        {SHOW_BACKGROUNDS ? (
         <GlassPanel padded className="col">
           <strong>Theme</strong>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
@@ -73,6 +77,7 @@ export default function ProfileCustomizationPage() {
             ))}
           </div>
         </GlassPanel>
+        ) : null}
 
         <GlassPanel padded className="col">
           <strong>Accent colour</strong>
@@ -86,6 +91,7 @@ export default function ProfileCustomizationPage() {
           </div>
         </GlassPanel>
 
+        {SHOW_BACKGROUNDS ? (
         <GlassPanel padded className="col">
           <strong>Background photo</strong>
           <span className="small muted">Shown behind your profile. Keep it simple so text stays readable.</span>
@@ -96,6 +102,7 @@ export default function ProfileCustomizationPage() {
           </div>
           <input ref={bg} type="file" accept="image/*" hidden onChange={(e) => void pickBackground(e.target.files?.[0])} />
         </GlassPanel>
+        ) : null}
 
         <GlassPanel className="settings-list">
           <div className="list-row" style={{ display: 'block' }}>

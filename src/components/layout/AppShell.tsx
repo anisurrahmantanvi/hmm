@@ -161,7 +161,7 @@ export function AppShell() {
       {!immersive && !arc ? (
         <nav className="glass bottom-nav bottom-nav--icons" aria-label="Main navigation">
           <NavItem to="/" icon={Home} label={t('nav.home')} end iconOnly />
-          <NavItem to="/friend-requests" icon={Users} label="Friends" iconOnly />
+          <NavItem to="/friends" icon={Users} label="Friends" iconOnly />
           <NavItem to="/reels" icon={Clapperboard} label="Reels" iconOnly />
           <NavItem to={notifPath} icon={Bell} label={t('nav.notifications')} badge={badges.unreadNotifications} iconOnly />
           <NavItem to={profilePath} icon={User} label={t('nav.profile')} iconOnly />

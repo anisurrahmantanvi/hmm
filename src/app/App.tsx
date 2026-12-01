@@ -51,6 +51,7 @@ const SettingsSectionPage = lazy(() => import('@/pages/settings/SettingsSection'
 const MenuPage = lazy(() => import('@/pages/Menu'))
 const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicy'))
 const FriendRequestsPage = lazy(() => import('@/pages/FriendRequests'))
+const FriendsPage = lazy(() => import('@/pages/Friends'))
 const SettingsHomePage = lazy(() => import('@/pages/settings/SettingsHome'))
 const MessagePrivacyPage = lazy(() => import('@/pages/MessagePrivacy'))
 const ChatLookPage = lazy(() => import('@/pages/ChatLook'))
@@ -147,6 +148,7 @@ export function App() {
                 <Route path="/p/:postId" element={<PostDetailPage />} />
                 <Route path="/saved" element={<SavedPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/friends" element={<FriendsPage />} />
                 <Route path="/friend-requests" element={<FriendRequestsPage />} />
                 <Route path="/follow-requests" element={<FriendRequestsPage />} />
 

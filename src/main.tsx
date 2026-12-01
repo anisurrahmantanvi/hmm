@@ -24,6 +24,8 @@ document.addEventListener('contextmenu', (e) => {
   if (el.closest('a, button, img, video')) e.preventDefault()
 })
 
+document.addEventListener('dragstart', (e) => { if ((e.target as HTMLElement | null)?.closest?.('a, img')) e.preventDefault() })
+
 createRoot(rootEl).render(
   <StrictMode>
     <ErrorBoundary>

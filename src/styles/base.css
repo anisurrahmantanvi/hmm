@@ -270,3 +270,7 @@ html.obsidian .nav-item[aria-current='page'] { color: #b08cff; }
 html.obsidian .mtile { background: #11111a; }
 html.obsidian .badge, html.obsidian .arc__badge { background: #8b5cff; color: #fff; }
 html.obsidian a { color: #b8a0ff; }
+
+/* Links and images must not start the browser's drag/preview (the grey link box on long-press). */
+a, img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+a.list-row, .list-row a, .bubble--tap { -webkit-user-select: none; user-select: none; }

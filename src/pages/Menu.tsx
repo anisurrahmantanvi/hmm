@@ -48,6 +48,10 @@ const SubLink = ({ to, title }: { to: string; title: string }) => (
 )
 
 /** The full-screen Menu opened from the profile's three-line button. */
+/** Hidden for now on purpose. The code stays; set to true to show them again. */
+const SHOW_ALL_IN_ONE = false as boolean
+const SHOW_PREMIUM = false as boolean
+
 export default function MenuPage() {
   const me = useMe()
   const { tx } = useT()
@@ -119,11 +123,13 @@ export default function MenuPage() {
           <Tile to={acting ? `/page/${acting.slug}/settings` : '/settings/profile'} icon={<Pencil size={24} />} label={acting ? 'Page settings' : tx('Edit profile')} hint={acting ? 'Update your Page' : 'Update your profile'} c1="#8b5cf6" c2="#6d4af0" />
         </div>
 
+        {SHOW_ALL_IN_ONE ? (
         <Link to="/services" className="mtile">
           <span className="mtile__icon" style={{ background: 'linear-gradient(135deg, #0a84ff, #7c3aed)' }}><LayoutGrid size={24} /></span>
           <span className="mtile__text"><strong>All in one</strong><span>Train, bus, air &amp; government services</span></span>
           <ChevronRight size={18} className="mtile__chev" aria-hidden />
         </Link>
+        ) : null}
 
         {admin.data ? (
           <Link to="/admin" className="mtile">
@@ -133,11 +139,13 @@ export default function MenuPage() {
           </Link>
         ) : null}
 
+        {SHOW_PREMIUM ? (
         <div className="mpremium" aria-label="iConnecto Premium, coming soon">
           <Crown size={28} aria-hidden />
           <span className="mpremium__text"><strong>iConnecto Premium</strong><span>Unlock more amazing features</span></span>
           <span className="mpremium__soon">Coming soon</span>
         </div>
+        ) : null}
 
         <Expand icon={<Settings size={22} aria-hidden />} title={tx('Settings & privacy')}>
           <SubLink to={acting ? `/page/${acting.slug}/settings` : '/settings'} title={tx('Settings & privacy')} />

@@ -53,7 +53,7 @@ export default function ProfilePage() {
   if (style.accent) { wrapStyle['--accent'] = style.accent; wrapStyle['--accent-2'] = style.accent }
   if (style.background_url) { wrapStyle.backgroundImage = `linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.28)), url("${style.background_url}")`; wrapStyle.backgroundSize = 'cover'; wrapStyle.backgroundPosition = 'center'; wrapStyle.backgroundAttachment = 'fixed' }
   else if (themeCss !== 'none') wrapStyle.backgroundImage = themeCss
-  const aboutCard = style.show_about ? <ProfileAbout about={about} joinedAt={profile?.created_at ?? ''} /> : null
+  const aboutCard = style.show_about ? <ProfileAbout about={about} joinedAt={profile?.created_at ?? ''} bio={profile?.bio} isMe={isMe} /> : null
   const [friendState, setFriendState] = useState<FriendState>('none')
   const [friendsCount, setFriendsCount] = useState<number | null>(null)
   const [isPrivate, setIsPrivate] = useState(false)

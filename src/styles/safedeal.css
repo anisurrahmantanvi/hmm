@@ -247,3 +247,24 @@ html[data-theme='dark'] .sd-chat-chat { --sd-bg: #171b18; --sd-card: #20261f; --
 .fr-card__name { font-size: 17px; font-weight: 600; color: var(--text); }
 .fr-card__btns { display: flex; gap: 8px; margin-top: 8px; }
 .fr-card__btns > * { flex: 1; justify-content: center; min-height: 40px; }
+
+/* New post (4 steps) */
+.cp { display: flex; flex-direction: column; gap: 14px; }
+.cp-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm); }
+.cp-step { display: flex; align-items: center; justify-content: space-between; }
+.cp-step h2 { font-size: 17px; font-weight: 600; margin: 0; }
+.cp-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--hover); }
+.cp-pill--on { background: #d6efdf; color: #1d6b43; }
+.cp-who { display: flex; align-items: center; gap: 12px; }
+.cp-text { border: 0; background: transparent; font-size: 18px; min-height: 90px; resize: none; padding: 4px 2px; }
+.cp-sub { font-size: 16px; font-weight: 600; margin: 4px 0 0; }
+.cp-media { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cp-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 8px; border: 1px dashed var(--glass-border); border-radius: 16px; background: transparent; color: var(--text); }
+.cp-tile:disabled { opacity: .5; }
+.cp-prev { border: 1px solid var(--glass-border); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.cp-prev__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cp-empty { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--text-muted); background: var(--hover); border-radius: 14px; }
+.cp-prev__foot { display: flex; justify-content: space-between; align-items: center; }
+.cp-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--text); text-align: left; }
+.cp-opt[aria-pressed='true'] { border-color: #2f7a4d; background: rgba(47, 122, 77, .08); }
+.cp-tick { color: #1d6b43; }

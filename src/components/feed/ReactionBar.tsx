@@ -1,6 +1,5 @@
 import type { ReactionSummary } from '@/types/db'
 import { Emoji } from '@/components/ui/Emoji'
-import { EmojiButton } from '@/components/ui/EmojiButton'
 import { compactNumber } from '@/lib/format'
 
 interface ReactionBarProps {
@@ -8,8 +7,9 @@ interface ReactionBarProps {
   onToggle: (emoji: string, on: boolean) => void
 }
 
-/** Emoji reaction chips (always drawn with the shared emoji set) plus a picker to add one. */
+/** Emoji reaction chips that already exist on a post (the add-reaction smiley was removed on purpose). */
 export function ReactionBar({ reactions, onToggle }: ReactionBarProps) {
+  if (!reactions.length) return null
   return (
     <div className="reaction-bar" role="group" aria-label="Reactions">
       {reactions.map((r) => (
@@ -25,14 +25,6 @@ export function ReactionBar({ reactions, onToggle }: ReactionBarProps) {
           <span>{compactNumber(r.count)}</span>
         </button>
       ))}
-      <EmojiButton
-        label="Add reaction"
-        closeOnPick
-        onPick={(emoji) => {
-          const existing = reactions.find((r) => r.emoji === emoji)
-          if (!existing?.reacted) onToggle(emoji, true)
-        }}
-      />
     </div>
   )
 }

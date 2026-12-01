@@ -161,3 +161,24 @@ export async function acceptMessageRequest(chatId: string): Promise<void> {
   if (!error) return
   try { localStorage.setItem(ACCEPT_KEY, JSON.stringify([...localAccepted(), chatId])) } catch { /* ignore */ }
 }
+
+/** Delete for me: hides one message from my own view only. */
+export async function hideMessage(id: string): Promise<void> {
+  const { error } = await supabase.rpc('hide_message', { p_message: id })
+  if (error) throw new Error(error.message)
+}
+export async function listHiddenIds(ids: string[]): Promise<string[]> {
+  if (!ids.length) return []
+  const { data, error } = await supabase.from('message_hidden').select('message_id').in('message_id', ids.slice(0, 300))
+  return error || !data ? [] : (data as { message_id: string }[]).map((r) => r.message_id)
+}
+/** Delete chat for me: everything up to now disappears from my view; the other person keeps theirs. */
+export async function clearChat(chatId: string): Promise<void> {
+  const { error } = await supabase.rpc('clear_chat', { p_chat: chatId })
+  if (error) throw new Error(error.message)
+}
+export async function listClearedMap(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.from('chat_cleared').select('chat_id, cleared_at')
+  if (error || !data) return {}
+  return Object.fromEntries((data as { chat_id: string; cleared_at: string }[]).map((r) => [r.chat_id, r.cleared_at]))
+}

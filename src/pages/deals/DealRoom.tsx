@@ -4,6 +4,9 @@ import { ArrowLeft, ArrowLeftRight, Copy, FileText, History, LayoutGrid, Message
 import { useMe } from '@/app/AuthProvider'
 import { Avatar } from '@/components/ui/Avatar'
 import { IconButton } from '@/components/ui/Button'
+import { Dialog } from '@/components/ui/Dialog'
+import { longPress } from '@/hooks/ui'
+import { QUICK_REACTIONS } from '@/components/chat/MessageSheet'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorState, Spinner } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -11,7 +14,7 @@ import { useToast } from '@/components/ui/Toast'
 import { setScreenSecure } from '@/lib/callKeeper'
 import { clockTime } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
-import { setDealStage, closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
+import { listDealReactions, reactDealMessage, type DealReaction, setDealStage, closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
 import { DEAL_NOTICE } from './dealNotice'
 import { agreementPill, completionPill, dealCode, dealStatus, deliveryPill, paymentPill } from './dealUi'
 
@@ -25,6 +28,10 @@ export default function DealRoomPage() {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
+  const [reacts, setReacts] = useState<DealReaction[]>([])
+  const [sheet, setSheet] = useState<DealMessage | null>(null)
+  const rKey = msgs.map((m) => m.id).join(',')
+  useEffect(() => { if (rKey) void listDealReactions(rKey.split(',')).then(setReacts) }, [rKey])
   const [confirmDone, setConfirmDone] = useState(false)
   const [tab, setTab] = useState<'overview' | 'chat' | 'terms' | 'history'>('chat')
   const endRef = useRef<HTMLDivElement>(null)
@@ -136,12 +143,19 @@ export default function DealRoomPage() {
                   {day}
                   <div className={`bubble-row ${mineMsg ? 'bubble-row--me' : ''}`} style={{ alignItems: 'flex-end', gap: 6 }}>
                     {!mineMsg ? <Link to={who ? `/u/${who.username}` : '#'} aria-label="Open profile"><Avatar src={who?.avatar_url} name={who?.display_name || who?.username} size="sm" /></Link> : null}
-                    <div className={`bubble ${mineMsg ? 'bubble--me' : 'bubble--them'}`}>
+                    <div className={`bubble bubble--tap ${mineMsg ? 'bubble--me' : 'bubble--them'}`} {...longPress(() => setSheet(m))}>
                       {!mineMsg ? <div className="small" style={{ fontWeight: 600 }}>{who?.display_name || who?.username || 'Someone'}{sm?.role === 'admin' ? ' · Admin' : ''}</div> : null}
                       <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{withNames(m.content)}</div>
                       <div className="bubble__time">{clockTime(m.created_at)}</div>
                     </div>
                   </div>
+                  {reacts.some((r) => r.message_id === m.id) ? (
+                    <div className={`reactions ${mineMsg ? 'reactions--me' : ''}`}>
+                      {[...new Set(reacts.filter((r) => r.message_id === m.id).map((r) => r.emoji))].map((e) => (
+                        <span key={e} className="reaction-chip">{e} {reacts.filter((r) => r.message_id === m.id && r.emoji === e).length}</span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               )
             })}
@@ -236,6 +250,32 @@ export default function DealRoomPage() {
         </div>
       )}
 
+      <Dialog open={sheet !== null} title="Message" onClose={() => setSheet(null)}>
+        <div className="reaction-pick" role="group" aria-label="React">
+          {QUICK_REACTIONS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              className="reaction-pick__btn"
+              aria-label={`React ${e}`}
+              disabled={deal?.status !== 'open'}
+              onClick={() => {
+                const m = sheet
+                setSheet(null)
+                if (!m) return
+                const mine = reacts.find((r) => r.message_id === m.id && r.user_id === me.id)?.emoji
+                reactDealMessage(m.id, mine === e ? null : e).then(() => listDealReactions(msgs.map((x) => x.id)).then(setReacts), (er) => toast.error(errorMessage(er)))
+              }}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+        <div className="menu" style={{ boxShadow: 'none', background: 'transparent' }}>
+          <button type="button" className="menu__item" onClick={() => { const m = sheet; setSheet(null); if (m) void navigator.clipboard?.writeText(m.content).then(() => toast.show('Copied'), () => toast.error('Could not copy')) }}><Copy size={18} /> Copy</button>
+        </div>
+        <p className="small muted" style={{ marginTop: 8 }}>Safe Deal messages can not be deleted or edited. They are the record of the deal.</p>
+      </Dialog>
       <ConfirmDialog
         open={confirmDone}
         title="Mark as completed?"

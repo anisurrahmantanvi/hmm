@@ -61,3 +61,25 @@ export function restoreCaret(el: HTMLInputElement | HTMLTextAreaElement | null, 
     }
   })
 }
+
+let lpTimer: number | null = null
+let lpFired = false
+/** Props that call onLong after the finger rests ~450 ms (or on right-click). Taps and scrolls are left alone. */
+export function longPress(onLong: () => void) {
+  let sx = 0
+  let sy = 0
+  const cancel = () => { if (lpTimer) { window.clearTimeout(lpTimer); lpTimer = null } }
+  return {
+    onPointerDown: (e: { clientX: number; clientY: number }) => {
+      sx = e.clientX; sy = e.clientY; lpFired = false; cancel()
+      lpTimer = window.setTimeout(() => { lpTimer = null; lpFired = true; try { navigator.vibrate?.(15) } catch { /* ignore */ } onLong() }, 450)
+    },
+    onPointerMove: (e: { clientX: number; clientY: number }) => { if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) cancel() },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onPointerLeave: cancel,
+    onContextMenu: (e: { preventDefault: () => void }) => { e.preventDefault(); cancel(); if (!lpFired) { lpFired = true; onLong() } },
+    /** Use on links/buttons: swallow the click that follows a long press. */
+    onClickCapture: (e: { preventDefault: () => void; stopPropagation: () => void }) => { if (lpFired) { e.preventDefault(); e.stopPropagation(); lpFired = false } },
+  }
+}

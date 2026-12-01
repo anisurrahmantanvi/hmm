@@ -1,4 +1,4 @@
-import { Copy, Forward, Pencil, Undo2 } from 'lucide-react'
+import { Copy, Forward, Pencil, Trash2, Undo2 } from 'lucide-react'
 import type { Message } from '@/types/db'
 import { Dialog } from '@/components/ui/Dialog'
 
@@ -16,10 +16,11 @@ interface Props {
   onForward: () => void
   onEdit: () => void
   onUnsend: () => void
+  onDeleteForMe: () => void
 }
 
 /** What you can do with one message: react, copy, forward, and (mine, within 2 minutes) edit or unsend. */
-export function MessageSheet({ message, mine, canChange, myReaction, onClose, onReact, onCopy, onForward, onEdit, onUnsend }: Props) {
+export function MessageSheet({ message, mine, canChange, myReaction, onClose, onReact, onCopy, onForward, onEdit, onUnsend, onDeleteForMe }: Props) {
   const pick = (fn: () => void) => () => {
     onClose()
     fn()
@@ -44,7 +45,8 @@ export function MessageSheet({ message, mine, canChange, myReaction, onClose, on
         <button type="button" className="menu__item" onClick={pick(onCopy)}><Copy size={18} /> Copy</button>
         <button type="button" className="menu__item" onClick={pick(onForward)}><Forward size={18} /> Forward</button>
         {mine && canChange ? <button type="button" className="menu__item" onClick={pick(onEdit)}><Pencil size={18} /> Edit</button> : null}
-        {mine && canChange ? <button type="button" className="menu__item menu__item--danger" onClick={pick(onUnsend)}><Undo2 size={18} /> Unsend</button> : null}
+        {mine && canChange ? <button type="button" className="menu__item menu__item--danger" onClick={pick(onUnsend)}><Undo2 size={18} /> Unsend (for everyone)</button> : null}
+        <button type="button" className="menu__item menu__item--danger" onClick={pick(onDeleteForMe)}><Trash2 size={18} /> Delete for me</button>
       </div>
       {mine && !canChange ? <p className="small muted" style={{ marginTop: 8 }}>You can edit or unsend a message only within 2 minutes of sending it.</p> : null}
     </Dialog>

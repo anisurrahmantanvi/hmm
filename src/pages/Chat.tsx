@@ -7,6 +7,7 @@ import { useMe } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
 import { ForwardDialog } from '@/components/chat/ForwardDialog'
 import { ListingCard } from '@/components/chat/ListingCard'
+import { longPress } from '@/hooks/ui'
 import { AttBubble, LinkCard } from '@/components/chat/AttBubble'
 import { ContactDialog, EventDialog, PrivacyDialog } from '@/components/chat/AttachDialogs'
 import { compressImage, encodeAtt, parseAtt, previewOf, uploadChatFile, type Att } from '@/lib/attach'
@@ -33,6 +34,9 @@ import {
   EDIT_WINDOW_MS,
   editMessage,
   fetchMessages,
+  hideMessage,
+  listHiddenIds,
+  listClearedMap,
   fetchReactions,
   reactToMessage,
   subscribeReactions,
@@ -86,10 +90,18 @@ export default function ChatPage() {
   const [toDelete, setToDelete] = useState<Message | null>(null)
   const [plus, setPlus] = useState(false)
   const [searching, setSearching] = useState(false)
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [clearedAt, setClearedAt] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [dlg, setDlg] = useState<'contact' | 'event' | 'privacy' | 'loc' | null>(null)
   const [busyUp, setBusyUp] = useState(false)
   const [rec, setRec] = useState<{ secs: number } | null>(null)
+  useEffect(() => { void listClearedMap().then((m) => setClearedAt(m[chatId] ?? null)) }, [chatId])
+  const hidKey = items.map((m) => m.id).join(',')
+  useEffect(() => {
+    if (!hidKey) return
+    void listHiddenIds(hidKey.split(',')).then((ids) => setHidden((prev) => new Set([...prev, ...ids])))
+  }, [hidKey])
   const recorder = useRef<MediaRecorder | null>(null)
   const recChunks = useRef<Blob[]>([])
   const recTimer = useRef<number | null>(null)
@@ -395,7 +407,7 @@ export default function ChatPage() {
 
   const name = peer.other_display_name || peer.other_username
   const needle = q.trim().toLowerCase()
-  const ordered = [...items].reverse().filter((m) => !searching || !needle || previewOf(m.content).toLowerCase().includes(needle)) // fetched newest-first, shown oldest-first
+  const ordered = [...items].reverse().filter((m) => !hidden.has(m.id) && (!clearedAt || m.created_at > clearedAt)).filter((m) => !searching || !needle || previewOf(m.content).toLowerCase().includes(needle)) // fetched newest-first, shown oldest-first
   const menu: MenuItem[] = [
     { label: 'View profile', icon: <UserRound size={18} />, onSelect: () => navigate(`/u/${peer.other_username}`) },
     {
@@ -494,10 +506,7 @@ export default function ChatPage() {
                   role="button"
                   tabIndex={0}
                   aria-label="Message options"
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement).closest('a')) return
-                    setSheet(m)
-                  }}
+                  {...longPress(() => setSheet(m))}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') setSheet(m)
                   }}
@@ -649,6 +658,11 @@ export default function ChatPage() {
         onForward={() => sheet && setForwarding(sheet.content)}
         onEdit={() => sheet && startEdit(sheet)}
         onUnsend={() => sheet && setToDelete(sheet)}
+        onDeleteForMe={() => {
+          if (!sheet) return
+          const id = sheet.id
+          hideMessage(id).then(() => setHidden((prev) => new Set(prev).add(id)), (e) => toast.error(errorMessage(e)))
+        }}
       />
       <ForwardDialog content={forwarding} onClose={() => setForwarding(null)} />
       <ContactDialog open={dlg === 'contact'} onClose={() => setDlg(null)} onPick={(u) => void send(encodeAtt({ k: 'contact', u: u.username, dn: u.display_name ?? undefined }))} />

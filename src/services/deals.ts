@@ -38,7 +38,23 @@ export function markDealRead(id: string): void { void supabase.rpc('mark_deal_re
 export async function listMyDeals(): Promise<DealRow[]> {
   const { data, error } = await supabase.from('deals').select(`*, members:deal_members(${MEMBER_SEL})`).order('created_at', { ascending: false }).limit(100)
   if (error) throw new Error(error.message)
-  return (data ?? []) as unknown as DealRow[]
+  const hid = await supabase.from('deal_hidden').select('deal_id')
+  const hidden = new Set(((hid.data ?? []) as { deal_id: string }[]).map((r) => r.deal_id))
+  return ((data ?? []) as unknown as DealRow[]).filter((d) => !hidden.has(d.id))
+}
+export async function hideDeal(id: string): Promise<void> {
+  const { error } = await supabase.rpc('hide_deal', { p_deal: id })
+  if (error) throw new Error(error.message)
+}
+export interface DealReaction { message_id: string; user_id: string; emoji: string }
+export async function listDealReactions(ids: string[]): Promise<DealReaction[]> {
+  if (!ids.length) return []
+  const { data, error } = await supabase.from('deal_message_reactions').select('message_id, user_id, emoji').in('message_id', ids.slice(0, 500))
+  return error || !data ? [] : (data as DealReaction[])
+}
+export async function reactDealMessage(id: string, emoji: string | null): Promise<void> {
+  const { error } = await supabase.rpc('react_deal_message', { p_message: id, p_emoji: emoji })
+  if (error) throw new Error(error.message)
 }
 export async function getDeal(id: string): Promise<DealRow | null> {
   const { data, error } = await supabase.from('deals').select(`*, members:deal_members(${MEMBER_SEL})`).eq('id', id).maybeSingle()

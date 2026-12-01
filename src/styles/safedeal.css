@@ -229,3 +229,21 @@ html[data-theme='dark'] .sd-chat-chat { --sd-bg: #171b18; --sd-card: #20261f; --
 
 .home-v2 { gap: 0; }
 .home-v2 > * + * { margin-top: 8px; }
+
+/* Friends tab */
+.fr { padding-top: calc(var(--safe-top) + 6px); }
+.fr-head { display: flex; align-items: center; justify-content: space-between; }
+.fr-head h1 { font-size: 32px; font-weight: 700; margin: 0; letter-spacing: -.02em; }
+.fr-search { color: var(--text); padding: 8px; }
+.fr-chips { display: flex; gap: 10px; margin: 10px 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); }
+.fr-chip { border: 0; border-radius: 999px; padding: 10px 20px; font-size: 16px; font-weight: 600; background: var(--hover); color: var(--text); }
+.fr-chip[aria-selected='true'] { background: #2f4a37; color: #fff; }
+.fr-title { font-size: 21px; font-weight: 700; margin: 14px 0 8px; }
+.fr-title span { color: #e5323b; margin-left: 6px; }
+.fr-card { display: flex; gap: 14px; align-items: center; padding: 8px 0; }
+.fr-card__pic { flex: none; line-height: 0; }
+.fr-card__pic .avatar { --size: 84px; width: 84px; height: 84px; }
+.fr-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fr-card__name { font-size: 17px; font-weight: 600; color: var(--text); }
+.fr-card__btns { display: flex; gap: 8px; margin-top: 8px; }
+.fr-card__btns > * { flex: 1; justify-content: center; min-height: 40px; }

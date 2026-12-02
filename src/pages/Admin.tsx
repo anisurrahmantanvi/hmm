@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast'
 import { timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
 import { adsAvailable, setTestAds, testAdsOn } from '@/lib/ads'
-import { adminDeleteContent, adminReports, adminSetReport, adminStats, adminUserLogins, adminUsers, type AdminLogin, isAppAdmin, type AdminReport } from '@/services/admin'
+import { adminDeleteContent, adminReports, adminSetSensitive, adminSuspendedIds, adminSuspendUser, adminUnsuspendUser, adminSetReport, adminStats, adminUserLogins, adminUsers, type AdminLogin, isAppAdmin, type AdminReport } from '@/services/admin'
 
 type Tab = 'overview' | 'reports' | 'users'
 
@@ -80,6 +80,7 @@ function Reports() {
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             {x.target_type === 'user' ? <Link className="btn btn--glass" to={`/u/${(x.target_label ?? '').replace('@', '')}`}>View profile</Link> : null}
             {x.target_type === 'post' ? <Link className="btn btn--glass" to={`/p/${x.target_id}`}>View post</Link> : null}
+            {x.target_type === 'post' && x.target_label ? <Button variant="glass" onClick={() => void act(() => adminSetSensitive(x.target_id, true))}>Mark sensitive</Button> : null}
             {(x.target_type === 'post' || x.target_type === 'comment') && x.target_label ? <Button variant="glass" onClick={() => remove(x)}>Delete content</Button> : null}
             {x.status === 'open' ? (
               <>
@@ -109,10 +110,39 @@ function UserLogins({ id }: { id: string }) {
   )
 }
 
+function UserSuspend({ id, suspended, onDone }: { id: string; suspended: boolean; onDone: () => void }) {
+  const [days, setDays] = useState('7')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setErr(null)
+    try { await fn(); onDone() } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div style={{ padding: '0 14px 12px', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      {suspended ? (
+        <Button variant="glass" size="sm" loading={busy} onClick={() => void run(() => adminUnsuspendUser(id))}>Lift suspension</Button>
+      ) : (
+        <>
+          <select className="input" style={{ width: 'auto' }} value={days} onChange={(e) => setDays(e.target.value)} aria-label="Suspension length">
+            <option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="perm">Permanent</option>
+          </select>
+          <input className="input" style={{ flex: 1, minWidth: 120 }} placeholder="Reason (optional)" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason" />
+          <Button variant="glass" size="sm" loading={busy} onClick={() => { if (window.confirm('Suspend this account? They can still read but cannot post, comment or message.')) void run(() => adminSuspendUser(id, days === 'perm' ? null : Number(days), reason)) }}>Suspend</Button>
+        </>
+      )}
+      {err ? <span className="small" style={{ color: 'var(--danger, #e5484d)' }}>{err}</span> : null}
+    </div>
+  )
+}
+
 function Users() {
   const [q, setQ] = useState('')
   const dq = useDebounce(q)
   const u = useAsync(() => adminUsers(dq), [dq])
+  const sus = useAsync(() => adminSuspendedIds().catch(() => [] as string[]), [])
   return (
     <>
       <input className="admin-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or username" aria-label="Search users" />
@@ -122,9 +152,10 @@ function Users() {
         {(u.data ?? []).map((x) => (
           <div key={x.id}>
           <Link to={`/u/${x.username}`} className="list-row">
-            <span className="grow"><strong>{x.display_name || x.username}</strong><span className="small muted" style={{ display: 'block' }}>@{x.username} · joined {timeAgo(x.created_at)} · {x.posts_count} posts · {x.followers_count} followers</span></span>
+            <span className="grow"><strong>{x.display_name || x.username}{sus.data?.includes(x.id) ? ' · SUSPENDED' : ''}</strong><span className="small muted" style={{ display: 'block' }}>@{x.username} · joined {timeAgo(x.created_at)} · {x.posts_count} posts · {x.followers_count} followers</span></span>
           </Link>
           <UserLogins id={x.id} />
+          <UserSuspend id={x.id} suspended={!!sus.data?.includes(x.id)} onDone={sus.reload} />
           </div>
         ))}
       </GlassPanel>

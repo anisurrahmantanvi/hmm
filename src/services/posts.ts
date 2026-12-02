@@ -7,7 +7,7 @@ import { fetchPostAudio } from './music'
 import { fetchPageLinks } from './pageLinks'
 
 export const POST_SELECT =
-  `id, author_id, content, media_urls, community_id, visibility, like_count, comment_count, share_count, created_at, updated_at, edited_at, author:profiles!author_id(${PROFILE_LITE}), community:communities!community_id(slug, name)`
+  `id, author_id, content, media_urls, community_id, visibility, sensitive, like_count, comment_count, share_count, created_at, updated_at, edited_at, author:profiles!author_id(${PROFILE_LITE}), community:communities!community_id(slug, name)`
 
 export const MAX_POST_IMAGES = 4
 export const MAX_POST_LENGTH = 5000
@@ -109,6 +109,7 @@ export interface NewPost {
   files: File[]
   communityId?: string | null
   visibility?: PostVisibility
+  sensitive?: boolean
 }
 
 export async function createPost(userId: string, input: NewPost): Promise<string> {
@@ -123,7 +124,7 @@ export async function createPost(userId: string, input: NewPost): Promise<string
     // author_id comes from the session; counters are server-owned.
     const res = await supabase
       .from('posts')
-      .insert({ content, media_urls: uploaded, community_id: input.communityId ?? null, visibility: input.communityId ? 'public' : input.visibility ?? 'public' })
+      .insert({ content, media_urls: uploaded, community_id: input.communityId ?? null, visibility: input.communityId ? 'public' : input.visibility ?? 'public', ...(input.sensitive ? { sensitive: true } : {}) })
       .select('id')
       .single()
     return (check(res) as { id: string }).id

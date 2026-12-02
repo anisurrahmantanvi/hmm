@@ -61,6 +61,7 @@ export default function CreatePage() {
   const [musicOpen, setMusicOpen] = useState(false)
   const [rights, setRights] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [sensitive, setSensitive] = useState(false)
   const [tracks, setTracks] = useState<MusicTrack[] | null>(null)
 
   const communities = useAsync(() => myCommunities(me.id), [me.id])
@@ -129,7 +130,7 @@ export default function CreatePage() {
       if (draft && audioFile) draft = { ...(await uploadAudio(me.id, audioFile)), title: draft.title }
       let id: string
       try {
-        id = await createPost(me.id, { content: text, files, communityId: asPage ? null : communityId || null, visibility: asPage ? 'public' : visibility })
+        id = await createPost(me.id, { content: text, files, communityId: asPage ? null : communityId || null, visibility: asPage ? 'public' : visibility, sensitive })
       } catch (err) {
         if (draft) void removeUploadedAudio(draft)
         throw err
@@ -271,6 +272,13 @@ export default function CreatePage() {
               ) : null}
             </>
           )}
+        </section>
+
+        <section className="cp-card" aria-label="Sensitive content">
+          <label className="cp-opt" style={{ cursor: 'pointer' }}>
+            <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20 }} />
+            <span className="grow"><strong style={{ display: 'block' }}>This post has sensitive content (18+)</strong><span className="small muted">Adult or graphic content must be marked. It is hidden behind a cover until a viewer taps. Pornography is not allowed at all.</span></span>
+          </label>
         </section>
 
         <section className="cp-card" aria-label="Publish">

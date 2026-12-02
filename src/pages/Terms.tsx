@@ -31,12 +31,13 @@ export default function TermsPage() {
           <h2 className="section-title">Not allowed</h2>
           <ul>
             <li>Harassment, threats, hate, or sexual content involving minors.</li>
+            <li>Pornography and explicit sexual content. Other adult or graphic content (for example nudity in art, or violence in news) must be marked as Sensitive content when you post it.</li>
             <li>Spam, scams, fake accounts, or trying to break into other accounts.</li>
             <li>Malware, or anything that harms the app or other people.</li>
             <li>Posting other people's private information without permission.</li>
           </ul>
           <h2 className="section-title">Safety and enforcement</h2>
-          <p>You can block and report people and content. We may remove content or limit or close accounts that break these terms.</p>
+          <p>You can block and report people and content. We may remove content, or suspend or close accounts, that break these terms, with or without warning for serious cases. Posts marked as Sensitive content are hidden behind a cover until a person chooses to view them.</p>
           <h2 className="section-title">Buy & Sell</h2>
           <p>Listings are made by users. iConnecto does not take payments yet. Meet and pay carefully and report anything suspicious.</p>
           <h2 className="section-title">Service</h2>

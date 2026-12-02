@@ -22,6 +22,10 @@ export const adminStats = () => call<AdminStats>('admin_stats')
 export const adminReports = (status: 'open' | 'resolved' | 'dismissed' | 'all') => call<AdminReport[]>('admin_reports', { p_status: status })
 export const adminSetReport = (id: string, status: 'open' | 'resolved' | 'dismissed') => call<void>('admin_set_report', { p_id: id, p_status: status })
 export const adminUsers = (q: string) => call<AdminUser[]>('admin_users', { p_q: q })
+export const adminSuspendUser = (id: string, days: number | null, reason: string) => call<void>('admin_suspend_user', { p_user: id, p_days: days, p_reason: reason || null })
+export const adminUnsuspendUser = (id: string) => call<void>('admin_unsuspend_user', { p_user: id })
+export const adminSuspendedIds = () => call<string[]>('admin_suspended_ids')
+export const adminSetSensitive = (id: string, on: boolean) => call<void>('admin_set_sensitive', { p_post: id, p_on: on })
 export const adminDeleteContent = (type: 'post' | 'comment', id: string, note?: string) => call<void>('admin_delete_content', { p_type: type, p_id: id, p_note: note ?? null })
 
 export interface AdminLogin { ip: string | null; user_agent: string | null; created_at: string }

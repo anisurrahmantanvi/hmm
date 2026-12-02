@@ -48,6 +48,7 @@ export const PostCard = memo(function PostCard({ post, onChange, onDeleted, canM
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [photo, setPhoto] = useState<number | null>(null)
+  const [revealed, setRevealed] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const editRef = useRef<HTMLTextAreaElement>(null)
 
@@ -225,7 +226,16 @@ export const PostCard = memo(function PostCard({ post, onChange, onDeleted, canM
         <div className="post__body"><RichText text={post.content} jumbo /></div>
       ) : null}
 
-      {post.media_urls.length ? (
+      {post.sensitive && !revealed ? (
+        <div className="sens-cover" role="group" aria-label="Sensitive content">
+          {post.media_urls[0] ? <img className="sens-cover__img" src={post.media_urls[0]} alt="" aria-hidden /> : null}
+          <div className="sens-cover__msg">
+            <strong>Sensitive content</strong>
+            <span className="small">This post may contain adult or graphic content.</span>
+            <button type="button" className="btn btn--glass btn--sm" onClick={() => setRevealed(true)}>Show</button>
+          </div>
+        </div>
+      ) : post.media_urls.length ? (
         <div className="post__media" data-count={Math.min(post.media_urls.length, 4)}>
           {post.media_urls.slice(0, 4).map((url, i) => (
             <button key={url} type="button" className="media-btn" aria-label={`Open photo ${i + 1} of ${post.media_urls.length}`} onClick={() => setPhoto(i)}>

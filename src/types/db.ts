@@ -34,6 +34,8 @@ export interface Post {
   media_urls: string[]
   community_id: string | null
   visibility: PostVisibility
+  /** 18+ / graphic content: shown behind a cover until the viewer taps. */
+  sensitive?: boolean
   like_count: number
   comment_count: number
   share_count: number

@@ -16,7 +16,7 @@ type Tab = 'discover' | 'mine'
 /** Communities the signed-in user belongs to. Mounted only while its tab is open, so it costs nothing otherwise. */
 function MyCommunities() {
   const me = useMe()
-  const { data, loading, error, reload } = useAsync(() => myCommunities(me.id), [me.id])
+  const { data, loading, error, reload } = useAsync(() => myCommunities(me.id), [me.id], `comm:${me.id}`)
 
   if (loading) return <ListSkeleton />
   if (error) return <ErrorState message={error} onRetry={reload} />

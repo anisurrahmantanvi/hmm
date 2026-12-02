@@ -1,3 +1,4 @@
+import { clearPageCache } from '@/hooks/common'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { appUrl } from '@/lib/base'
 import type { Session, User } from '@supabase/supabase-js'
@@ -133,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await disablePushForThisPhone() // needs the session, so it runs first
     await supabase.auth.signOut()
+    clearPageCache()
   }, [])
 
   const requestPasswordReset = useCallback(async (email: string) => {

@@ -80,6 +80,21 @@ export function subscribeDeal(dealId: string, onMessage: (m: DealMessage) => voi
   return () => { void supabase.removeChannel(ch) }
 }
 
+/** Live emoji changes on deal messages (RLS only delivers rows for deals I am in). */
+export function subscribeDealReactions(onChange: () => void): () => void {
+  const ch = supabase.channel(`dealreact:${Math.random().toString(36).slice(2, 8)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'deal_message_reactions' }, () => onChange())
+    .subscribe()
+  return () => { void supabase.removeChannel(ch) }
+}
+/** Any new message in any of my deals (for the Messages list). */
+export function subscribeAnyDealMessage(onMessage: () => void): () => void {
+  const ch = supabase.channel(`dealany:${Math.random().toString(36).slice(2, 8)}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'deal_messages' }, () => onMessage())
+    .subscribe()
+  return () => { void supabase.removeChannel(ch) }
+}
+
 export interface DealInboxItem { id: string; title: string; status: 'open' | 'closed'; last: string; at: string; unread: number }
 /** Deals as conversation rows for the Messages list: last message and unread count per deal. */
 export async function listDealInbox(myId: string): Promise<DealInboxItem[]> {

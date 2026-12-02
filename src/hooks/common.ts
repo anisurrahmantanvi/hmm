@@ -118,24 +118,70 @@ export function useInfiniteSentinel(onVisible: () => void, enabled: boolean) {
   return ref
 }
 
-/** Runs an async loader once per dependency change with loading/error state. */
-export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
+const memCache = new Map<string, unknown>()
+const LS_PREFIX = 'ic:c:'
+
+function readCache<T>(key: string | undefined): T | null {
+  if (!key) return null
+  if (memCache.has(key)) return memCache.get(key) as T
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key)
+    if (raw) {
+      const v = JSON.parse(raw) as T
+      memCache.set(key, v)
+      return v
+    }
+  } catch { /* storage may be blocked: just no cache */ }
+  return null
+}
+
+function writeCache(key: string | undefined, value: unknown) {
+  if (!key || value == null) return
+  memCache.set(key, value)
+  try {
+    const raw = JSON.stringify(value)
+    if (raw.length < 200_000) localStorage.setItem(LS_PREFIX + key, raw)
+  } catch { /* quota or blocked: memory cache still works */ }
+}
+
+/** Forget every saved page snapshot (called on sign-out so the next person never sees someone else's data). */
+export function clearPageCache() {
+  memCache.clear()
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(LS_PREFIX)) localStorage.removeItem(k)
+  } catch { /* ignore */ }
+}
+
+/**
+ * Runs an async loader once per dependency change with loading/error state.
+ * With `cacheKey` (must include the user id and anything the result depends on) the last result is shown at once
+ * while fresh data loads in the background, so pages open instantly.
+ */
+export function useAsync<T>(loader: () => Promise<T>, deps: unknown[], cacheKey?: string) {
+  const [data, setData] = useState<T | null>(() => readCache<T>(cacheKey))
+  const [loading, setLoading] = useState(() => readCache<T>(cacheKey) == null)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    const cached = readCache<T>(cacheKey)
+    if (cached != null) {
+      setData(cached)
+      setLoading(false)
+    } else setLoading(true)
     setError(null)
     loader()
-      .then((d) => !cancelled && setData(d))
+      .then((d) => {
+        if (cancelled) return
+        setData(d)
+        writeCache(cacheKey, d)
+      })
       .catch((e) => !cancelled && setError(errorMessage(e)))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick])
+  }, [...deps, tick, cacheKey])
   return { data, setData, loading, error, reload: () => setTick((t) => t + 1) }
 }

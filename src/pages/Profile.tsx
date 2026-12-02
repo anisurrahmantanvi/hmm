@@ -44,7 +44,7 @@ export default function ProfilePage() {
     }
   }
 
-  const { data: profile, loading, error, reload } = useAsync(() => getProfileByUsername(username), [username])
+  const { data: profile, loading, error, reload } = useAsync(() => getProfileByUsername(username), [username], `prof:${username}`)
   const isMe = profile?.id === me.id
   // Optional details; if they cannot be loaded the About card still shows the joining date.
   const { data: about } = useAsync(() => (profile ? getProfileAbout(profile.id).catch(() => null) : Promise.resolve(null)), [profile?.id])

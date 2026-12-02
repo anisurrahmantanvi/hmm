@@ -21,13 +21,13 @@ import { usePresence } from '@/hooks/presence'
 import { describePresence } from '@/lib/presence'
 import { timeAgo } from '@/lib/format'
 import { listChats, listMessageRequestIds, subscribeAnyMessage } from '@/services/chat'
-import { listDealInbox } from '@/services/deals'
+import { listDealInbox, subscribeAnyDealMessage } from '@/services/deals'
 import { listArchivedIds } from '@/services/chatPrefs'
 
 export default function InboxPage() {
   const me = useMe()
-  const { data: all, loading, error, reload } = useAsync(listChats, [])
-  const { data: dealItems, reload: reloadDeals } = useAsync(() => listDealInbox(me.id), [me.id])
+  const { data: all, loading, error, reload } = useAsync(listChats, [], `chats:${me.id}`)
+  const { data: dealItems, reload: reloadDeals } = useAsync(() => listDealInbox(me.id), [me.id], `dealinbox:${me.id}`)
   const { data: reqIds } = useAsync(listMessageRequestIds, [all])
   const { data: archivedIds } = useAsync(listArchivedIds, [all])
   const { data: cleared, reload: reloadCleared } = useAsync(listClearedMap, [all])
@@ -56,6 +56,19 @@ export default function InboxPage() {
       if (timer.current) window.clearTimeout(timer.current)
     }
     // `reload` is recreated every render; the subscription only needs the latest call, not a resubscribe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me.id])
+
+  const dealTimer = useRef<number | null>(null)
+  useEffect(() => {
+    const off = subscribeAnyDealMessage(() => {
+      if (dealTimer.current) window.clearTimeout(dealTimer.current)
+      dealTimer.current = window.setTimeout(reloadDeals, 500)
+    })
+    return () => {
+      off()
+      if (dealTimer.current) window.clearTimeout(dealTimer.current)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me.id])
 

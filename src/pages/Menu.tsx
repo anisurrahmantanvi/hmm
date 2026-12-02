@@ -62,7 +62,7 @@ export default function MenuPage() {
   const badges = useBadges()
   const toast = useToast()
   const [switchOpen, setSwitchOpen] = useState(false)
-  const mine = useAsync(() => listMyPages(me.id), [me.id])
+  const mine = useAsync(() => listMyPages(me.id), [me.id], `mypages:${me.id}`)
   const admin = useAsync(isAppAdmin, [])
   const pick = (slug: string, name: string) => {
     setActingAs(slug)

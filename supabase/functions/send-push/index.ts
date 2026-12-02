@@ -90,6 +90,22 @@ async function allowed(recipients: string[], category: Push['category']): Promis
   } catch { return recipients }
 }
 
+/** Chat text for a notification: attachments ("::att::{json}") become a short label instead of raw JSON. */
+function previewText(content: string): string {
+  const c = String(content ?? '')
+  if (!c.startsWith('::att::')) return c.slice(0, 140)
+  const rest = c.slice(7)
+  const nl = rest.indexOf('\n')
+  const caption = nl === -1 ? '' : rest.slice(nl + 1).trim()
+  let label = '📎 Attachment'
+  try {
+    const a = JSON.parse(nl === -1 ? rest : rest.slice(0, nl)) as { k?: string; n?: string; u?: string; t?: string }
+    label = a.k === 'image' ? '📷 Photo' : a.k === 'file' ? `📄 ${a.n ?? 'File'}` : a.k === 'audio' ? '🎵 Audio' : a.k === 'voice' ? '🎤 Voice message'
+      : a.k === 'loc' ? '📍 Location' : a.k === 'contact' ? `👤 Contact @${a.u ?? ''}` : a.k === 'event' ? `📅 ${a.t ?? 'Event'}` : label
+  } catch { /* keep the generic label */ }
+  return (caption ? `${label} ${caption}` : label).slice(0, 140)
+}
+
 const nameOf = (p: { display_name: string | null; username: string } | null | undefined) => p?.display_name || p?.username || 'Someone'
 
 async function build(kind: string, id: string): Promise<Push | null> {
@@ -103,9 +119,29 @@ async function build(kind: string, id: string): Promise<Push | null> {
     return {
       recipients: (members ?? []).map((x) => x.user_id as string),
       title: nameOf(sender),
-      body: String(m.content ?? '').slice(0, 140),
+      body: previewText(String(m.content ?? '')),
       url: `/messages/${m.chat_id}`,
       tag: `chat-${m.chat_id}`,
+      channel: 'iconnecto',
+      ttl: '86400s',
+      category: 'message',
+    }
+  }
+  if (kind === 'deal') {
+    const { data: m } = await admin.from('deal_messages').select('id, deal_id, sender_id, kind, content').eq('id', id).maybeSingle()
+    if (!m) return null
+    const [{ data: members }, { data: deal }, { data: sender }] = await Promise.all([
+      admin.from('deal_members').select('user_id').eq('deal_id', m.deal_id),
+      admin.from('deals').select('title').eq('id', m.deal_id).maybeSingle(),
+      m.sender_id ? admin.from('profiles').select('display_name, username').eq('id', m.sender_id).maybeSingle() : Promise.resolve({ data: null }),
+    ])
+    const title = `Safe Deal · ${String(deal?.title ?? 'Deal').slice(0, 40)}`
+    return {
+      recipients: (members ?? []).map((x) => x.user_id as string).filter((u) => u !== m.sender_id),
+      title,
+      body: m.kind === 'system' ? String(m.content).slice(0, 140) : `${nameOf(sender)}: ${String(m.content).slice(0, 120)}`,
+      url: `/deals/${m.deal_id}`,
+      tag: `deal-${m.deal_id}`,
       channel: 'iconnecto',
       ttl: '86400s',
       category: 'message',

@@ -14,7 +14,7 @@ import { useToast } from '@/components/ui/Toast'
 import { setScreenSecure } from '@/lib/callKeeper'
 import { clockTime } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
-import { listDealReactions, reactDealMessage, type DealReaction, setDealStage, closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
+import { subscribeDealReactions, listDealReactions, reactDealMessage, type DealReaction, setDealStage, closeDeal, getDeal, listDealMessages, markDealRead, sendDealMessage, subscribeDeal, type DealMessage, type DealRow } from '@/services/deals'
 import { DEAL_NOTICE } from './dealNotice'
 import { agreementPill, completionPill, dealCode, dealStatus, deliveryPill, paymentPill } from './dealUi'
 
@@ -51,6 +51,9 @@ export default function DealRoomPage() {
     })
     return () => { off = true; stop() }
   }, [id, reload])
+  const rKeyRef = useRef(rKey)
+  rKeyRef.current = rKey
+  useEffect(() => subscribeDealReactions(() => { if (rKeyRef.current) void listDealReactions(rKeyRef.current.split(',')).then(setReacts) }), [])
   useEffect(() => { setScreenSecure(true); return () => setScreenSecure(false) }, [])
   useEffect(() => { if (tab === 'chat') endRef.current?.scrollIntoView({ block: 'end' }) }, [msgs.length, tab])
 

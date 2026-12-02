@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, KeyRound, Plus, ShieldCheck } from 'lucide-react'
 import { IconButton } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Feedback'
+import { useMe } from '@/app/AuthProvider'
 import { useToast } from '@/components/ui/Toast'
 import { useAsync } from '@/hooks/common'
 import { errorMessage } from '@/lib/supabase'
@@ -13,7 +14,8 @@ import { agreementPill, dealCode, dealStatus, deliveryPill, paymentPill } from '
 export default function DealsHubPage() {
   const nav = useNavigate()
   const toast = useToast()
-  const { data: deals, loading } = useAsync(listMyDeals, [])
+  const me = useMe()
+  const { data: deals, loading } = useAsync(listMyDeals, [], `deals:${me.id}`)
   const [token, setToken] = useState('')
   const [title, setTitle] = useState('')
   const [terms, setTerms] = useState('')

@@ -9,13 +9,59 @@ import { useToast } from '@/components/ui/Toast'
 import { timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
 import { adsAvailable, setTestAds, testAdsOn } from '@/lib/ads'
+import { adminBroadcast, listAnnouncements } from '@/services/announcements'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { TextAreaField, TextField } from '@/components/ui/Field'
 import { adminDeleteContent, adminReports, adminSetSensitive, adminSuspendedIds, adminSuspendUser, adminUnsuspendUser, adminSetReport, adminStats, adminUserLogins, adminUsers, type AdminLogin, isAppAdmin, type AdminReport } from '@/services/admin'
 
-type Tab = 'overview' | 'reports' | 'users'
+type Tab = 'overview' | 'reports' | 'users' | 'announce'
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="admin-stat"><strong>{value.toLocaleString()}</strong><span>{label}</span></div>
+  )
+}
+
+function Announce() {
+  const toast = useToast()
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [url, setUrl] = useState('')
+  const [ask, setAsk] = useState(false)
+  const past = useAsync(() => listAnnouncements(10), [])
+  const ok = title.trim().length > 0 && body.trim().length > 0 && (!url.trim() || url.trim().startsWith('/'))
+  return (
+    <>
+      <GlassPanel padded className="admin-report">
+        <strong>Send an announcement to everyone</strong>
+        <p className="small muted" style={{ margin: 0 }}>
+          Every user gets a phone notification (if they have notifications on and the Android app installed) and a card at the top of their Notifications page for 30 days. It cannot be unsent, so read it twice.
+        </p>
+        <TextField label="Title (max 60)" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="New: Safe Deal chat photos" />
+        <TextAreaField label="Message (max 180)" value={body} maxLength={180} rows={3} onChange={(e) => setBody(e.target.value)} placeholder="Send photos and voice messages in chat. Check it out now!" />
+        <TextField label="Open this page when tapped (optional)" value={url} maxLength={200} onChange={(e) => setUrl(e.target.value)} hint="Starts with /, for example /friends or /deals. Empty opens Notifications." error={url.trim() && !url.trim().startsWith('/') ? 'Must start with /' : undefined} />
+        <Button disabled={!ok} onClick={() => setAsk(true)}>Review and send</Button>
+      </GlassPanel>
+      <ConfirmDialog
+        open={ask}
+        title="Send to all users?"
+        message={`"${title.trim()}" — ${body.trim()}`}
+        confirmLabel="Send now"
+        onClose={() => setAsk(false)}
+        onConfirm={async () => {
+          await adminBroadcast(title.trim(), body.trim(), url)
+          toast.show('Announcement sent.')
+          setTitle(''); setBody(''); setUrl('')
+          past.reload()
+        }}
+      />
+      <GlassPanel padded className="admin-report">
+        <strong>Recently sent</strong>
+        {(past.data ?? []).length === 0 ? <p className="small muted" style={{ margin: 0 }}>Nothing sent yet.</p> : (past.data ?? []).map((a) => (
+          <div key={a.id}><div style={{ fontWeight: 600 }}>{a.title}</div><div className="small muted">{a.body} · {timeAgo(a.created_at)}</div></div>
+        ))}
+      </GlassPanel>
+    </>
   )
 }
 
@@ -174,11 +220,11 @@ export default function AdminPage() {
       <PageHeader title="Admin panel" back="/menu" />
       <div className="stack">
         <div className="row" style={{ gap: 8 }}>
-          {(['overview', 'reports', 'users'] as const).map((t) => (
+          {(['overview', 'reports', 'users', 'announce'] as const).map((t) => (
             <button key={t} type="button" className={`chip ${tab === t ? 'chip--active' : ''}`} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>
           ))}
         </div>
-        {tab === 'overview' ? <><Overview /><TestAds /></> : tab === 'reports' ? <Reports /> : <Users />}
+        {tab === 'overview' ? <><Overview /><TestAds /></> : tab === 'reports' ? <Reports /> : tab === 'announce' ? <Announce /> : <Users />}
       </div>
     </>
   )

@@ -69,8 +69,12 @@ async function accessToken(sa: { client_email: string; private_key: string }): P
 async function allowed(recipients: string[], category: Push['category']): Promise<string[]> {
   if (category === 'security') return recipients
   try {
-    const { data, error } = await admin.from('notification_prefs').select('*').in('user_id', recipients)
-    if (error || !data) return recipients
+    const data: Record<string, unknown>[] = []
+    for (let i = 0; i < recipients.length; i += 100) {
+      const { data: part, error } = await admin.from('notification_prefs').select('*').in('user_id', recipients.slice(i, i + 100))
+      if (error || !part) return recipients
+      data.push(...(part as Record<string, unknown>[]))
+    }
     const byUser = new Map(data.map((r: Record<string, unknown>) => [r.user_id as string, r]))
     const now = Date.now()
     return recipients.filter((uid) => {
@@ -147,6 +151,21 @@ async function build(kind: string, id: string): Promise<Push | null> {
       category: 'message',
     }
   }
+  if (kind === 'announcement') {
+    const { data: a } = await admin.from('announcements').select('id, title, body, url').eq('id', id).maybeSingle()
+    if (!a) return null
+    const { data: rows } = await admin.from('push_tokens').select('user_id').limit(20000)
+    return {
+      recipients: [...new Set((rows ?? []).map((r) => r.user_id as string))],
+      title: String(a.title).slice(0, 60),
+      body: String(a.body).slice(0, 180),
+      url: String(a.url || '/notifications'),
+      tag: `announce-${a.id}`,
+      channel: 'iconnecto',
+      ttl: '604800s',
+      category: 'social',
+    }
+  }
   if (kind === 'notification') {
     const { data: n } = await admin.from('notifications').select('id, recipient_id, actor_id, type, post_id').eq('id', id).maybeSingle()
     if (!n) return null
@@ -210,13 +229,16 @@ async function handle(req: Request): Promise<Response> {
   if (push) push.recipients = await allowed(push.recipients, push.category)
   if (!push || !push.recipients.length) return new Response('nothing to send', { status: 200 })
 
-  const { data: rows } = await admin.from('push_tokens').select('token').in('user_id', push.recipients)
-  const tokens = (rows ?? []).map((r) => r.token as string)
+  const tokens: string[] = []
+  for (let i = 0; i < push.recipients.length; i += 100) {
+    const { data: rows } = await admin.from('push_tokens').select('token').in('user_id', push.recipients.slice(i, i + 100))
+    tokens.push(...(rows ?? []).map((r) => r.token as string))
+  }
   if (!tokens.length) return new Response('no devices', { status: 200 })
 
   const bearer = await accessToken(sa)
   let sent = 0
-  for (const token of tokens) {
+  const sendOne = async (token: string) => {
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
@@ -245,6 +267,8 @@ async function handle(req: Request): Promise<Response> {
       if (res.status === 404 || err.includes('UNREGISTERED')) await admin.from('push_tokens').delete().eq('token', token)
     }
   }
+  // 20 at a time, so a broadcast to many phones finishes quickly.
+  for (let i = 0; i < tokens.length; i += 20) await Promise.all(tokens.slice(i, i + 20).map(sendOne))
   return new Response(JSON.stringify({ sent, devices: tokens.length }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 }
 

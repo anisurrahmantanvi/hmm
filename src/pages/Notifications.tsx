@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, CheckCheck, Heart, MessageCircle, UserPlus, Users, X } from 'lucide-react'
+import { Megaphone, Bell, CheckCheck, Heart, MessageCircle, UserPlus, Users, X } from 'lucide-react'
 import type { AppNotification } from '@/types/db'
 import { useMe } from '@/app/AuthProvider'
 import { useBadges } from '@/app/BadgesProvider'
@@ -9,9 +9,10 @@ import { Button, IconButton } from '@/components/ui/Button'
 import { EmptyState, ErrorState, ListSkeleton, Spinner } from '@/components/ui/Feedback'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useToast } from '@/components/ui/Toast'
-import { useInfiniteSentinel, usePaged } from '@/hooks/common'
+import { useAsync, useInfiniteSentinel, usePaged } from '@/hooks/common'
 import { timeAgo } from '@/lib/format'
 import { errorMessage } from '@/lib/supabase'
+import { listAnnouncements } from '@/services/announcements'
 import { countFriendRequests } from '@/services/friends'
 import { getCommunityById } from '@/services/communities'
 import {
@@ -56,6 +57,7 @@ export default function NotificationsPage() {
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, setItems } = usePaged<AppNotification>(fetchNotifications)
   const sentinel = useInfiniteSentinel(loadMore, hasMore && !loadingMore && !error)
   const [fresh, setFresh] = useState(false)
+  const news = useAsync(() => listAnnouncements(3), [], `news:${me.id}`)
 
   // A new notification arrives while the page is open: offer a refresh instead of reshuffling the list under the reader.
   useEffect(() => subscribeNotifications(me.id, () => setFresh(true)), [me.id])
@@ -126,6 +128,13 @@ export default function NotificationsPage() {
           </Button>
         }
       />
+
+      {(news.data ?? []).map((a) => (
+        <button key={a.id} type="button" className="glass banner banner--info banner--button" style={{ textAlign: 'left' }} onClick={() => navigate(a.url || '/notifications')}>
+          <Megaphone size={18} aria-hidden />
+          <span><strong>{a.title}</strong><span style={{ display: 'block' }} className="small">{a.body}</span><span className="small muted">{timeAgo(a.created_at)}</span></span>
+        </button>
+      ))}
 
       {requestCount > 0 ? (
         <Link to="/friend-requests" className="glass banner banner--info banner--button">

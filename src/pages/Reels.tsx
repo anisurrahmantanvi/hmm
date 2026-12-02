@@ -1,3 +1,4 @@
+import { noteReelViewed } from '@/lib/ads'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Clapperboard, Heart, MessageCircle, Plus, Send, Share2, Trash2, Volume2, VolumeX } from 'lucide-react'
@@ -80,7 +81,7 @@ export function ReelItem({ reel, muted, onToggleMute, patch, onDeleted }: { reel
       if (!v) return
       if (e.isIntersecting && e.intersectionRatio >= 0.6) {
         if (getDisplayPrefs().reelsAutoplay) void v.play().catch(() => undefined)
-        if (!counted.current) { counted.current = true; countView(reel.id) }
+        if (!counted.current) { counted.current = true; countView(reel.id); void noteReelViewed() }
       } else v.pause()
     }, { threshold: [0, 0.6, 1] })
     io.observe(el)

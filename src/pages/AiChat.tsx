@@ -32,6 +32,25 @@ const PIC_NOTES: Record<string, string> = {
   network: 'ইন্টারনেট সংযোগে সমস্যা। আবার চেষ্টা করুন।',
   error: 'ছবি তৈরি করা যায়নি। আবার চেষ্টা করুন।',
 }
+const FACE_RE = /(face\s*swap|swap\s+(the\s+)?face|replace\s+(the\s+)?face|change\s+(the\s+)?face|deep\s*fake|ফেস\s*সোয়াপ|(মুখ|চেহারা)[^.\n]{0,30}(বদল|পাল্ট|বসা|লাগা|অন্য))/i
+const UNSAFE_RE = /(\bnude\b|\bnaked\b|\bnsfw\b|undress|\bporn|\bsex(y|ual)?\b|topless|lingerie|ন্যাংটো|উলঙ্গ|নগ্ন|যৌন|সেক্স)/i
+
+/** Free backup when Gemini has no picture quota: Pollinations draws from words only (no photo editing), max 768px, small logo.
+ *  The picture is loaded by this phone itself, so each person gets their own free limit. The words are sent to pollinations.ai. */
+async function freePicture(words: string): Promise<string> {
+  let english = words
+  const r = await askAi([{ role: 'user', text: `Rewrite this as ONE short English prompt for an AI image generator (max 40 words, vivid, no people's real names). Output only the prompt.\n\n${words}` }])
+  if (r.ok && r.reply.trim()) english = r.reply.trim().replace(/^["'`]+|["'`]+$/g, '').slice(0, 400)
+  if (UNSAFE_RE.test(english) || FACE_RE.test(english)) throw new Error('unsafe')
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(english)}?width=768&height=768&nologo=true&safe=true&seed=${Math.floor(Math.random() * 1e6)}`
+  await new Promise<void>((res, rej) => {
+    const im = new Image()
+    im.onload = () => res()
+    im.onerror = () => rej(new Error('wait'))
+    im.src = url
+  })
+  return url
+}
 const dataUrl = (i: { mime: string; data: string }) => `data:${i.mime};base64,${i.data}`
 async function saveOrShare(img: string, share: boolean): Promise<void> {
   const blob = await (await fetch(img)).blob()
@@ -128,6 +147,18 @@ export default function AiChatPage() {
       const p = await makeImage(t.slice(0, 800), sent?.img)
       setBusy(false)
       if (p.ok) setMsgs([...asked, { role: 'assistant', text: p.text || (sent ? '🖼️ ছবি বদলে দিয়েছি।' : '🖼️ ছবি তৈরি হয়েছে।'), img: dataUrl(p.image) }])
+      else if ((p.reason === 'no_image_access' || p.reason === 'error' || p.reason === 'not_configured') && !sent) {
+        setNote('Gemini-র ছবি সেবা নেই। ফ্রি বিকল্প দিয়ে বানাচ্ছি… (একটু সময় লাগবে)')
+        setBusy(true)
+        try {
+          const u = await freePicture(t)
+          setMsgs([...asked, { role: 'assistant', text: '🖼️ ছবি তৈরি হয়েছে (ফ্রি বিকল্প, ৭৬৮px, ছোট লোগোসহ)।', img: u }])
+          setNote('')
+        } catch (e) {
+          setNote((e as Error).message === 'unsafe' ? PIC_NOTES.unsafe : 'ফ্রি সেবা এখন ব্যস্ত (প্রতি ৪৫ সেকেন্ডে একটি ছবি)। একটু পরে আবার চেষ্টা করুন।')
+        }
+        setBusy(false)
+      } else if (sent && (p.reason === 'no_image_access' || p.reason === 'error' || p.reason === 'not_configured')) setNote('ছবি এডিট করতে Gemini-র ছবি সেবা লাগে, যা এখন চালু নেই। শুধু লিখে নতুন ছবি বানাতে পারেন।')
       else setNote(p.reason === 'refused' && p.text ? p.text : PIC_NOTES[p.reason] ?? PIC_NOTES.error)
       return
     }

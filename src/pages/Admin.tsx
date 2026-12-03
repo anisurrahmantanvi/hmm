@@ -12,7 +12,7 @@ import { adsAvailable, setTestAds, testAdsOn } from '@/lib/ads'
 import { adminBroadcast, listAnnouncements } from '@/services/announcements'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { TextAreaField, TextField } from '@/components/ui/Field'
-import { adminDeleteContent, adminReports, adminSetSensitive, adminSuspendedIds, adminSuspendUser, adminUnsuspendUser, adminSetReport, adminStats, adminUserLogins, adminUsers, type AdminLogin, isAppAdmin, type AdminReport } from '@/services/admin'
+import { adminAiFlags, adminResolveAiFlag, adminDeleteContent, adminReports, adminSetSensitive, adminSuspendedIds, adminSuspendUser, adminUnsuspendUser, adminSetReport, adminStats, adminUserLogins, adminUsers, type AdminLogin, isAppAdmin, type AdminReport } from '@/services/admin'
 
 type Tab = 'overview' | 'reports' | 'users' | 'announce'
 
@@ -92,6 +92,32 @@ function Overview() {
       <Stat label="Reels" value={d.reels} /><Stat label="Pages" value={d.pages} />
       <Stat label="Communities" value={d.communities} /><Stat label="Open reports" value={d.open_reports} />
     </div>
+  )
+}
+
+function AiFlags() {
+  const toast = useToast()
+  const f = useAsync(() => adminAiFlags().catch(() => []), [])
+  const act = async (fn: () => Promise<void>) => { try { await fn(); f.reload() } catch (e) { toast.error(errorMessage(e)) } }
+  const rows = f.data ?? []
+  return (
+    <>
+      <h2 className="section-title">AI scan: possible sexual content</h2>
+      {rows.length === 0 ? <p className="small muted">Nothing flagged. New posts are checked automatically.</p> : rows.map((x) => (
+        <GlassPanel key={x.id} padded className="admin-report">
+          <div className="row"><strong>{x.verdict === 'suggestive' ? 'Suggestive' : x.verdict === 'blocked' ? 'Blocked by Google filter' : 'Explicit'}</strong><span className="small faint">{x.confidence != null ? ` ${Math.round(x.confidence * 100)}%` : ''}</span><span className="grow" /><span className="small faint">{timeAgo(x.created_at)}</span></div>
+          <div className="small muted">@{x.author}{x.verdict !== 'suggestive' ? ' · already covered with a warning' : ''}</div>
+          {x.reason ? <p className="small">{x.reason}</p> : null}
+          {x.excerpt ? <p className="admin-report__target">{x.excerpt}</p> : null}
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Link className="btn btn--glass" to={`/p/${x.post_id}`}>View post</Link>
+            <Button variant="primary" onClick={() => void act(() => adminResolveAiFlag(x.id, 'confirm'))}>Yes, adult (keep cover)</Button>
+            <Button variant="glass" onClick={() => void act(() => adminResolveAiFlag(x.id, 'clear'))}>Not a problem</Button>
+            <Button variant="glass" onClick={() => void act(async () => { await adminDeleteContent('post', x.post_id, 'AI scan: adult content'); await adminResolveAiFlag(x.id, 'confirm') })}>Delete post</Button>
+          </div>
+        </GlassPanel>
+      ))}
+    </>
   )
 }
 
@@ -224,7 +250,7 @@ export default function AdminPage() {
             <button key={t} type="button" className={`chip ${tab === t ? 'chip--active' : ''}`} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>
           ))}
         </div>
-        {tab === 'overview' ? <><Overview /><TestAds /></> : tab === 'reports' ? <Reports /> : tab === 'announce' ? <Announce /> : <Users />}
+        {tab === 'overview' ? <><Overview /><TestAds /></> : tab === 'reports' ? <><AiFlags /><Reports /></> : tab === 'announce' ? <Announce /> : <Users />}
       </div>
     </>
   )

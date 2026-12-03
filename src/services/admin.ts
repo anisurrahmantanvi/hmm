@@ -25,6 +25,9 @@ export const adminUsers = (q: string) => call<AdminUser[]>('admin_users', { p_q:
 export const adminSuspendUser = (id: string, days: number | null, reason: string) => call<void>('admin_suspend_user', { p_user: id, p_days: days, p_reason: reason || null })
 export const adminUnsuspendUser = (id: string) => call<void>('admin_unsuspend_user', { p_user: id })
 export const adminSuspendedIds = () => call<string[]>('admin_suspended_ids')
+export interface AdminAiFlag { id: string; post_id: string; verdict: 'explicit' | 'suggestive' | 'blocked'; confidence: number | null; reason: string | null; created_at: string; author: string; excerpt: string | null; media: string | null }
+export const adminAiFlags = () => call<AdminAiFlag[]>('admin_ai_flags')
+export const adminResolveAiFlag = (id: string, action: 'clear' | 'confirm') => call<void>('admin_resolve_ai_flag', { p_flag: id, p_action: action })
 export const adminSetSensitive = (id: string, on: boolean) => call<void>('admin_set_sensitive', { p_post: id, p_on: on })
 export const adminDeleteContent = (type: 'post' | 'comment', id: string, note?: string) => call<void>('admin_delete_content', { p_type: type, p_id: id, p_note: note ?? null })
 

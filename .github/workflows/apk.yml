@@ -30,9 +30,10 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.publishable_key }}
       - name: Add Capacitor (build-time only, package.json untouched)
         run: |
-          npm install --no-save --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets@3 @capacitor/push-notifications@6 @capacitor/app@6 @capacitor-community/admob@6
+          npm install --no-save --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets@3 @capacitor/push-notifications@6 @capacitor/app@6 @capacitor-community/admob@6 @capacitor-community/speech-recognition@6
           # Capacitor only picks up plugins listed in package.json, so list AdMob for this build run (the file is not committed).
           npm pkg set 'dependencies.@capacitor-community/admob=^6.0.0'
+          npm pkg set 'dependencies.@capacitor-community/speech-recognition=^6.0.0'
       - name: Create the Android project
         run: |
           cat > capacitor.config.json <<JSON

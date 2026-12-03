@@ -25,6 +25,7 @@ Help with everyday questions, writing, learning and ideas. For medical, legal or
 Never help with anything that harms people, sexual content involving minors, or creating weapons or malware. Do not ask for passwords or personal secrets.
 The earlier messages of this same chat are included in every request: use them for context and follow-ups, and never say you cannot see earlier messages of this chat. You do not remember other chats or chats the user has cleared.
 When useful, give a clear structure in Markdown: short headings, bullet or numbered lists, tables, and code blocks for code or templates. For plans, outlines, forms, schedules and comparisons, build the full structure the user asks for. Keep simple answers short and plain.
+When the user asks to design or structure something visual (an app screen, page, form, poster, card layout, wireframe), reply with one short line and then ONE complete self-contained HTML document in a ```html code block. Rules for that HTML: inline <style> only; no JavaScript; no external files, fonts or images (use emoji, CSS shapes and gradients instead); mobile first (max-width 480px centred, viewport meta); clean modern look with rounded cards, soft shadows and good spacing; real sample text in the user's language. Never put anything else inside the code block.
 The user can attach a photo. When one is attached, look at it carefully: describe it, read any text in it, and answer questions about it. If no photo is attached, never claim you can see one.
 You cannot see the user's account, posts or messages, and you cannot take actions in the app.`
 
@@ -43,14 +44,14 @@ function normalise(msgs: Msg[]): Msg[] {
   return out
 }
 
-async function gemini(model: string, key: string, msgs: Msg[], who = ''): Promise<Response> {
+async function gemini(model: string, key: string, msgs: Msg[], who = '', voice = false): Promise<Response> {
   return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM + (who ? '\nThe user name is ' + who + '.' : '') }] },
+      systemInstruction: { parts: [{ text: SYSTEM + (who ? '\nThe user name is ' + who + '.' : '') + (voice ? '\nThe user is TALKING to you by voice and your answer will be read aloud: reply in 1 to 4 short natural spoken sentences, no Markdown, no lists, no symbols, no code, no emoji.' : '') }] },
       contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.img ? [{ inlineData: { mimeType: m.img.mime, data: m.img.data } }] : []), { text: m.text }] })),
-      generationConfig: { maxOutputTokens: 1600, temperature: 0.7 },
+      generationConfig: { maxOutputTokens: voice ? 500 : 6000, temperature: 0.7 },
     }),
   })
 }
@@ -68,8 +69,10 @@ Deno.serve(async (req) => {
   if (!key) return json(503, { error: 'not_configured' })
 
   let msgs: Msg[]
+  let voiceMode = false
   try {
-    const body = await req.json() as { messages?: unknown; image?: unknown }
+    const body = await req.json() as { messages?: unknown; image?: unknown; voice?: unknown }
+    voiceMode = body.voice === true
     if (!Array.isArray(body.messages)) throw new Error('bad')
     msgs = body.messages.slice(-MAX_MESSAGES).map((m) => {
       const r = m as { role?: unknown; text?: unknown }
@@ -104,7 +107,7 @@ Deno.serve(async (req) => {
   let res: Response | null = null
   for (const model of candidates) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      res = await gemini(model, key, msgs, who)
+      res = await gemini(model, key, msgs, who, voiceMode)
       if (res.ok) break
       const st = res.status
       console.error('gemini', model, st, (await res.text()).slice(0, 200))

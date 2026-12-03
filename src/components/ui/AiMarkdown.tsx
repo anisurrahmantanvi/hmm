@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { HtmlPreview } from '@/components/ui/HtmlPreview'
 
 /** Small, safe Markdown for AI replies: headings, lists, tables, code blocks, bold, italic, inline code. No HTML is ever injected. */
 function inline(text: string, key: string): ReactNode[] {
@@ -31,11 +32,13 @@ export function AiMarkdown({ text }: { text: string }) {
   while (i < lines.length) {
     const line = lines[i]
     if (line.trim().startsWith('```')) {
+      const lang = line.trim().slice(3).trim().toLowerCase()
       const body: string[] = []
       i++
       while (i < lines.length && !lines[i].trim().startsWith('```')) body.push(lines[i++])
       i++
-      blocks.push(<pre key={k++} className="aimd__pre"><code>{body.join('\n')}</code></pre>)
+      const code = body.join('\n')
+      blocks.push(lang === 'html' && /<\/?(html|body|div|section|main|header|style)/i.test(code) ? <HtmlPreview key={k++} code={code} /> : <pre key={k++} className="aimd__pre"><code>{code}</code></pre>)
       continue
     }
     if (line.includes('|') && i + 1 < lines.length && isSep(lines[i + 1])) {

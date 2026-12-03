@@ -1,5 +1,6 @@
 import { getIceServers } from './env'
 import type { CallType } from '@/types/db'
+import { cleanMicrophone, tuneOpus, type CleanMic } from './callAudio'
 
 export type EngineState = 'idle' | 'getting-media' | 'connecting' | 'connected' | 'failed' | 'closed'
 
@@ -31,6 +32,8 @@ export class CallEngine {
   private pendingIce: RTCIceCandidateInit[] = []
   private remoteDescSet = false
   private closed = false
+  private clean: CleanMic | null = null
+  private sending: MediaStream | null = null
 
   constructor(private readonly type: CallType, private readonly h: EngineHandlers) {}
 
@@ -40,7 +43,7 @@ export class CallEngine {
     }
     this.h.onState('getting-media')
     this.local = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
       video: this.type === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false,
     })
     if (this.closed) {
@@ -51,7 +54,11 @@ export class CallEngine {
 
     const pc = new RTCPeerConnection({ iceServers: getIceServers() })
     this.pc = pc
-    this.local.getTracks().forEach((t) => pc.addTrack(t, this.local as MediaStream))
+    // What we send: the cleaned microphone (if it could be set up) plus the camera. What you see of yourself stays the plain stream.
+    this.clean = await cleanMicrophone(this.local)
+    if (this.closed) { this.close(); return }
+    this.sending = new MediaStream([...(this.clean ? [this.clean.track] : this.local.getAudioTracks()), ...this.local.getVideoTracks()])
+    this.sending.getTracks().forEach((t) => pc.addTrack(t, this.sending as MediaStream))
 
     const remote = new MediaStream()
     pc.ontrack = (ev) => {
@@ -75,8 +82,9 @@ export class CallEngine {
 
     if (role === 'caller') {
       const offer = await pc.createOffer()
-      await pc.setLocalDescription(offer)
-      this.h.onSignal('offer', { type: offer.type, sdp: offer.sdp })
+      const tuned = { type: offer.type, sdp: tuneOpus(offer.sdp) } as RTCSessionDescriptionInit
+      await pc.setLocalDescription(tuned).catch(() => pc.setLocalDescription(offer))
+      this.h.onSignal('offer', { type: tuned.type, sdp: pc.localDescription?.sdp ?? offer.sdp })
     }
   }
 
@@ -87,8 +95,9 @@ export class CallEngine {
       await pc.setRemoteDescription(payload as unknown as RTCSessionDescriptionInit)
       this.remoteDescSet = true
       const answer = await pc.createAnswer()
-      await pc.setLocalDescription(answer)
-      this.h.onSignal('answer', { type: answer.type, sdp: answer.sdp })
+      const tuned = { type: answer.type, sdp: tuneOpus(answer.sdp) } as RTCSessionDescriptionInit
+      await pc.setLocalDescription(tuned).catch(() => pc.setLocalDescription(answer))
+      this.h.onSignal('answer', { type: answer.type, sdp: pc.localDescription?.sdp ?? answer.sdp })
       await this.flushIce()
     } else if (kind === 'answer') {
       if (pc.signalingState !== 'have-local-offer') return
@@ -110,6 +119,7 @@ export class CallEngine {
   }
 
   setMuted(muted: boolean): void {
+    this.sending?.getAudioTracks().forEach((t) => (t.enabled = !muted))
     this.local?.getAudioTracks().forEach((t) => (t.enabled = !muted))
   }
 
@@ -120,6 +130,9 @@ export class CallEngine {
   close(): void {
     this.closed = true
     this.local?.getTracks().forEach((t) => t.stop())
+    this.clean?.close()
+    this.clean = null
+    this.sending = null
     this.pc?.close()
     this.pc = null
     this.local = null

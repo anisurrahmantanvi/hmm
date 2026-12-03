@@ -71,6 +71,9 @@ export function ReelItem({ reel, muted, onToggleMute, patch, onDeleted }: { reel
   const counted = useRef(false)
   const [openComments, setOpenComments] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const covered = useRef(false)
+  covered.current = !!reel.sensitive && !revealed
   const a = reel.author
 
   useEffect(() => {
@@ -79,6 +82,7 @@ export function ReelItem({ reel, muted, onToggleMute, patch, onDeleted }: { reel
     const io = new IntersectionObserver(([e]) => {
       const v = vid.current
       if (!v) return
+      if (covered.current) { v.pause(); return }
       if (e.isIntersecting && e.intersectionRatio >= 0.6) {
         if (getDisplayPrefs().reelsAutoplay) void v.play().catch(() => undefined)
         if (!counted.current) { counted.current = true; countView(reel.id); void noteReelViewed() }
@@ -103,7 +107,14 @@ export function ReelItem({ reel, muted, onToggleMute, patch, onDeleted }: { reel
 
   return (
     <section ref={box} className="reel" aria-label={`Reel by ${a?.display_name ?? a?.username ?? 'unknown'}`}>
-      <video ref={vid} className="reel__video" src={reel.video_url} loop muted={muted} playsInline preload={getDisplayPrefs().dataSaver ? 'none' : 'metadata'} onClick={() => { const v = vid.current; if (v && v.paused) void v.play().catch(() => undefined); else onToggleMute() }} />
+      {reel.sensitive && !revealed ? (
+        <div className="reel__cover" role="group" aria-label="Sensitive content">
+          <strong>Sensitive content</strong>
+          <span className="small">This reel may contain adult or graphic content (18+).</span>
+          <button type="button" className="btn btn--glass btn--sm" onClick={() => { setRevealed(true); const v = vid.current; if (v && getDisplayPrefs().reelsAutoplay) void v.play().catch(() => undefined) }}>Show</button>
+        </div>
+      ) : null}
+      <video ref={vid} className="reel__video" src={reel.video_url} loop muted={muted} playsInline preload={reel.sensitive && !revealed ? 'none' : getDisplayPrefs().dataSaver ? 'none' : 'metadata'} onClick={() => { const v = vid.current; if (v && v.paused) void v.play().catch(() => undefined); else onToggleMute() }} />
       <div className="reel__side">
         <button type="button" className={`reel__btn ${reel.liked ? 'is-on' : ''}`} aria-label={reel.liked ? 'Unlike' : 'Like'} aria-pressed={reel.liked} onClick={() => void like()}><Heart size={28} fill={reel.liked ? 'currentColor' : 'none'} /><span>{compactNumber(reel.like_count)}</span></button>
         <button type="button" className="reel__btn" aria-label="Comments" onClick={() => setOpenComments(true)}><MessageCircle size={28} /><span>{compactNumber(reel.comment_count)}</span></button>

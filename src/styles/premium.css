@@ -44,3 +44,10 @@ html.obsidian .tab[aria-selected='true'] { background: rgba(139, 92, 255, .28); 
 .ai__bar { box-shadow: var(--shadow-md); border-color: var(--glass-border); }
 .ai__send { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
 .ai__note { background: var(--glass); }
+
+/* ---- Reels: 18+ cover ---- */
+.reel__cover { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #fff; background: rgba(10, 12, 18, .94); }
+
+/* ---- Suspended account notice ---- */
+.suspended { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; border-radius: var(--pm-radius); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, var(--glass)); }
+.suspended svg { color: var(--danger); flex: none; margin-top: 2px; }

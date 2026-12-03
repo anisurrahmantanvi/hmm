@@ -12,6 +12,7 @@ export interface Reel {
   video_url: string
   caption: string
   duration_s: number | null
+  sensitive?: boolean
   like_count: number
   comment_count: number
   view_count: number
@@ -21,7 +22,7 @@ export interface Reel {
 }
 export interface ReelComment { id: string; content: string; created_at: string; author_id: string; author: ProfileLite | null }
 
-const COLS = `id, author_id, video_url, caption, duration_s, like_count, comment_count, view_count, created_at, author:profiles!author_id(${PROFILE_LITE})`
+const COLS = `id, author_id, video_url, caption, duration_s, sensitive, like_count, comment_count, view_count, created_at, author:profiles!author_id(${PROFILE_LITE})`
 
 function missing(err: { message?: string; code?: string } | null): boolean {
   return !!err && (err.code === 'PGRST205' || err.code === '42P01' || /could not find the (table|function)|does not exist|schema cache/i.test(err.message ?? ''))
@@ -62,7 +63,7 @@ export function videoDuration(file: File): Promise<number> {
   })
 }
 
-export async function createReel(userId: string, file: File, caption: string): Promise<string> {
+export async function createReel(userId: string, file: File, caption: string, sensitive = false): Promise<string> {
   const bad = validateVideo(file)
   if (bad) throw new Error(bad)
   const seconds = await videoDuration(file).catch(() => 0)
@@ -72,7 +73,7 @@ export async function createReel(userId: string, file: File, caption: string): P
   const up = await supabase.storage.from('reel-videos').upload(path, file, { contentType: file.type, upsert: false })
   if (up.error) throw new Error(/bucket not found/i.test(up.error.message) ? NOT_READY : up.error.message)
   const url = supabase.storage.from('reel-videos').getPublicUrl(path).data.publicUrl
-  const res = await supabase.from('reels').insert({ video_url: url, caption: caption.trim(), duration_s: seconds ? Math.max(1, Math.min(90, Math.round(seconds))) : null }).select('id').single()
+  const res = await supabase.from('reels').insert({ video_url: url, caption: caption.trim(), sensitive, duration_s: seconds ? Math.max(1, Math.min(90, Math.round(seconds))) : null }).select('id').single()
   if (res.error) {
     void supabase.storage.from('reel-videos').remove([path])
     throw new Error(missing(res.error) ? NOT_READY : res.error.message)

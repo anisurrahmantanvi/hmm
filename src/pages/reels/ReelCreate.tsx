@@ -17,6 +17,7 @@ export default function ReelCreatePage() {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [caption, setCaption] = useState('')
+  const [sensitive, setSensitive] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function ReelCreatePage() {
     if (!file || busy) return
     setBusy(true)
     try {
-      await createReel(me.id, file, caption)
+      await createReel(me.id, file, caption, sensitive)
       toast.show('Reel posted')
       navigate('/reels', { replace: true })
     } catch (e) { toast.error(errorMessage(e)); setBusy(false) }
@@ -66,6 +67,10 @@ export default function ReelCreatePage() {
               </>
             )}
             <TextAreaField label="Caption" rows={3} maxLength={300} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Say something about your reel (optional)" />
+            <label className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
+              <span className="grow"><strong style={{ display: 'block' }}>This reel has sensitive content (18+)</strong><span className="small muted">It will be hidden behind a warning. Adult content that is not marked can be removed and the account suspended.</span></span>
+            </label>
             <Button variant="primary" loading={busy} disabled={!file} onClick={() => void post()}>{busy ? 'Uploading…' : 'Post reel'}</Button>
             <p className="small faint">Reels are public. Only upload videos you have the right to share.</p>
           </div>

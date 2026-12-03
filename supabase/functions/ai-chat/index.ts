@@ -8,7 +8,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 
 const DAILY_LIMIT = 40
-const MAX_MESSAGES = 12
+const MAX_MESSAGES = 24
 const MAX_CHARS = 2000
 
 const CORS = {
@@ -23,16 +23,29 @@ const SYSTEM = `You are "iConnecto AI", the friendly assistant inside the iConne
 Reply in the same language the user writes (Bangla, Banglish or English). Be short, clear and kind.
 Help with everyday questions, writing, learning and ideas. For medical, legal or money questions give general information and suggest a professional.
 Never help with anything that harms people, sexual content involving minors, or creating weapons or malware. Do not ask for passwords or personal secrets.
+The earlier messages of this same chat are included in every request: use them for context and follow-ups, and never say you cannot see earlier messages of this chat. You do not remember other chats or chats the user has cleared.
 You cannot see the user's account, posts or messages, and you cannot take actions in the app.`
 
 interface Msg { role: 'user' | 'assistant'; text: string }
 
-async function gemini(model: string, key: string, msgs: Msg[]): Promise<Response> {
+/** Gemini wants turns to start with the user and alternate: drop a leading assistant turn, merge same-role neighbours. */
+function normalise(msgs: Msg[]): Msg[] {
+  const out: Msg[] = []
+  for (const m of msgs) {
+    const last = out[out.length - 1]
+    if (last && last.role === m.role) last.text += '\n' + m.text
+    else out.push({ ...m })
+  }
+  while (out.length && out[0].role !== 'user') out.shift()
+  return out
+}
+
+async function gemini(model: string, key: string, msgs: Msg[], who = ''): Promise<Response> {
   return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: { parts: [{ text: SYSTEM + (who ? '\nThe user name is ' + who + '.' : '') }] },
       contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
       generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
     }),
@@ -60,6 +73,7 @@ Deno.serve(async (req) => {
       if ((r.role !== 'user' && r.role !== 'assistant') || typeof r.text !== 'string') throw new Error('bad')
       return { role: r.role, text: r.text.slice(0, MAX_CHARS) } as Msg
     })
+    msgs = normalise(msgs)
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user' || !msgs[msgs.length - 1].text.trim()) throw new Error('bad')
   } catch {
     return json(400, { error: 'bad_request' })
@@ -70,13 +84,16 @@ Deno.serve(async (req) => {
   if (qerr) return json(500, { error: 'quota' })
   if (ok !== true) return json(429, { error: 'limit', limit: DAILY_LIMIT })
 
+  const { data: prof } = await admin.from('profiles').select('display_name, username').eq('id', u.user.id).maybeSingle()
+  const who = String(prof?.display_name || prof?.username || '').slice(0, 40)
+
   // Google retires/overloads models often. Try the configured one, then newer Flash(-Lite) names, retrying briefly on 503/429.
   const wanted = Deno.env.get('GEMINI_MODEL')
   const candidates = [...new Set([wanted, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].filter(Boolean) as string[])]
   let res: Response | null = null
   for (const model of candidates) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      res = await gemini(model, key, msgs)
+      res = await gemini(model, key, msgs, who)
       if (res.ok) break
       const st = res.status
       console.error('gemini', model, st, (await res.text()).slice(0, 200))

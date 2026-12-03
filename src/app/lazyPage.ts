@@ -14,8 +14,10 @@ let started = false
 /** After sign-in, fetch all screens one by one while the phone is idle, so moving between pages never waits for code. */
 export function preloadPages(): void {
   if (started || typeof window === 'undefined') return
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; type?: string; effectiveType?: string } }).connection
+  // Never spend mobile data on this: only on Wi-Fi/ethernet (or when the phone cannot tell and the network is fast), and not in data-saver mode.
   if (conn?.saveData) return
+  if (conn?.type ? !/^(wifi|ethernet)$/.test(conn.type) : conn?.effectiveType !== '4g') return
   started = true
   let i = 0
   const idle = (fn: () => void) => {

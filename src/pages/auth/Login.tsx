@@ -22,7 +22,7 @@ export default function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim() || !password) {
-      setError('Enter your email and password.')
+      setError('Enter your email or username, and your password.')
       return
     }
     setBusy(true)
@@ -58,10 +58,10 @@ export default function LoginPage() {
       <form className="col" onSubmit={(e) => void submit(e)} noValidate>
         {error ? <ErrorBanner>{error}</ErrorBanner> : null}
         <TextField
-          label={t('auth.email')}
-          type="email"
-          name="email"
-          autoComplete="email"
+          label="Email or username"
+          type="text"
+          name="username"
+          autoComplete="username"
           inputMode="email"
           autoCapitalize="none"
           value={email}

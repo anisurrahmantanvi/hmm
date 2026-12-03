@@ -126,9 +126,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { needsEmailConfirmation: !data.session }
   }, [])
 
-  const signIn = useCallback<AuthApi['signIn']>(async (email, password) => {
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (error) throw new Error(error.message)
+  const signIn = useCallback<AuthApi['signIn']>(async (identifier, password) => {
+    const id = identifier.trim()
+    if (id.includes('@')) {
+      const { error } = await supabase.auth.signInWithPassword({ email: id, password })
+      if (error) throw new Error(error.message)
+      return
+    }
+    // A username: the server looks up the email (it never reaches the browser) and returns a session.
+    const { data, error } = await supabase.functions.invoke('login-username', { body: { username: id.replace(/^@/, ''), password } })
+    if (error || !data?.access_token) {
+      let code = 'invalid'
+      try { const b = await (error as { context?: Response } | null)?.context?.json(); if (b?.error) code = b.error } catch { /* generic */ }
+      if (code === 'not_confirmed') throw new Error('Email not confirmed. Sign in with your email address to finish verifying.')
+      if (code === 'throttled') throw new Error('Too many wrong tries. Please wait 10 minutes and try again.')
+      throw new Error('Invalid login credentials')
+    }
+    const { error: setErr } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token })
+    if (setErr) throw new Error(setErr.message)
   }, [])
 
   const signOut = useCallback(async () => {

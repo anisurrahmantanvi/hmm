@@ -70,30 +70,25 @@ Deno.serve(async (req) => {
   if (qerr) return json(500, { error: 'quota' })
   if (ok !== true) return json(429, { error: 'limit', limit: DAILY_LIMIT })
 
-  // Try the configured model, then a "latest" alias, then whatever Flash model this key can use.
-  const wanted = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash'
-  let res = await gemini(wanted, key, msgs)
-  if (!res.ok && res.status !== 429) {
-    console.error('gemini', wanted, res.status, (await res.text()).slice(0, 300))
-    res = await gemini('gemini-flash-latest', key, msgs)
-    if (!res.ok && res.status !== 429) {
-      console.error('gemini gemini-flash-latest', res.status, (await res.text()).slice(0, 300))
-      const list = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', { headers: { 'x-goog-api-key': key } })
-      if (list.ok) {
-        const models = ((await list.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] }).models ?? []
-        const pick = models.find((m) => /flash/i.test(m.name) && !/lite|image|tts|live|thinking/i.test(m.name) && m.supportedGenerationMethods?.includes('generateContent'))
-        if (pick) {
-          console.error('gemini fallback model', pick.name)
-          res = await gemini(pick.name.replace(/^models\//, ''), key, msgs)
-        }
-      } else {
-        console.error('gemini list', list.status, (await list.text()).slice(0, 300))
-      }
+  // Google retires/overloads models often. Try the configured one, then newer Flash(-Lite) names, retrying briefly on 503/429.
+  const wanted = Deno.env.get('GEMINI_MODEL')
+  const candidates = [...new Set([wanted, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].filter(Boolean) as string[])]
+  let res: Response | null = null
+  for (const model of candidates) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await gemini(model, key, msgs)
+      if (res.ok) break
+      const st = res.status
+      console.error('gemini', model, st, (await res.text()).slice(0, 200))
+      if (st !== 503 && st !== 429) break // 404 / 400 / 403: this model will not work, try the next one
+      await new Promise((r) => setTimeout(r, 800))
     }
+    if (res?.ok) break
   }
+  if (!res) return json(502, { error: 'upstream' })
   if (!res.ok) {
     console.error('gemini final', res.status, (await res.text()).slice(0, 300))
-    return json(res.status === 429 ? 429 : 502, { error: res.status === 429 ? 'busy' : 'upstream', status: res.status })
+    return json(res.status === 429 || res.status === 503 ? 429 : 502, { error: res.status === 429 || res.status === 503 ? 'busy' : 'upstream', status: res.status })
   }
 
   const data = await res.json() as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[]; promptFeedback?: { blockReason?: string } }

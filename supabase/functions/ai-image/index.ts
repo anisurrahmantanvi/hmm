@@ -89,6 +89,33 @@ Deno.serve(async (req) => {
       return json(200, { refused: true, text: ps.map((p) => p.text ?? '').join('').trim().slice(0, 300) })
     }
   }
+  // Free backup for text-only requests: Pollinations (no key, 768px, small logo, strict per-IP limits). Logged so failures are visible.
+  if (!img) {
+    try {
+      let english = prompt
+      const tr = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Rewrite this as ONE short English prompt for an AI image generator (max 40 words, vivid, no real people names). Output only the prompt.\n\n' + prompt }] }], generationConfig: { maxOutputTokens: 120, temperature: 0.4 } }),
+      })
+      if (tr.ok) {
+        const t = ((await tr.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }).candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('').trim()
+        if (t) english = t.replace(/^["'`]+|["'`]+$/g, '').slice(0, 400)
+      }
+      if (UNSAFE_RE.test(english) || FACE_RE.test(english)) return json(422, { error: 'unsafe' })
+      const pu = `https://image.pollinations.ai/prompt/${encodeURIComponent(english)}?width=768&height=768&nologo=true&safe=true&seed=${Math.floor(Math.random() * 1e6)}`
+      const pr = await fetch(pu, { signal: AbortSignal.timeout(50000) })
+      const ct = (pr.headers.get('content-type') ?? '').split(';')[0]
+      console.error('pollinations', pr.status, ct)
+      if (pr.ok && /^image\//.test(ct)) {
+        const buf = new Uint8Array(await pr.arrayBuffer())
+        let b = ''
+        for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+        return json(200, { image: { mime: ct, data: btoa(b) }, text: 'ফ্রি বিকল্প (৭৬৮px, ছোট লোগোসহ)' })
+      }
+      console.error('pollinations body', (await pr.text()).slice(0, 200))
+    } catch (e) { console.error('pollinations failed', String(e).slice(0, 200)) }
+  }
   // Nothing worked. 429/403/400 on every image model usually means this API key has no image-generation quota (free tier).
   return json(502, { error: lastStatus === 429 || lastStatus === 403 || lastStatus === 400 ? 'no_image_access' : 'upstream', status: lastStatus })
 })

@@ -23,6 +23,9 @@ import type { PostVisibility } from '@/types/db'
 
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024 // the service compresses, then enforces the real 5 MB limit
 
+/** The "18+" tick box is hidden for now (code kept). Admins can still mark a post sensitive. */
+const SHOW_ADULT_TICK = false
+
 export default function CreatePage() {
   const me = useMe()
   const navigate = useNavigate()
@@ -274,12 +277,12 @@ export default function CreatePage() {
           )}
         </section>
 
-        <section className="cp-card" aria-label="Sensitive content">
+        {SHOW_ADULT_TICK ? <section className="cp-card" aria-label="Sensitive content">
           <label className="cp-opt" style={{ cursor: 'pointer' }}>
             <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20 }} />
             <span className="grow"><strong style={{ display: 'block' }}>This post has sensitive content (18+)</strong><span className="small muted">Adult or graphic content must be marked. It is hidden behind a cover until a viewer taps. Pornography is not allowed at all.</span></span>
           </label>
-        </section>
+        </section> : null}
 
         <section className="cp-card" aria-label="Publish">
           <div className="cp-step"><h2>04 · Publish</h2><span className="cp-pill">Step 4</span></div>

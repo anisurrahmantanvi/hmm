@@ -10,6 +10,9 @@ import { useToast } from '@/components/ui/Toast'
 import { errorMessage } from '@/lib/supabase'
 import { createReel, MAX_REEL_BYTES, MAX_REEL_SECONDS, validateVideo } from '@/services/reels'
 
+/** The "18+" tick box is hidden for now (code kept). */
+const SHOW_ADULT_TICK = false
+
 export default function ReelCreatePage() {
   const me = useMe()
   const toast = useToast()
@@ -67,10 +70,10 @@ export default function ReelCreatePage() {
               </>
             )}
             <TextAreaField label="Caption" rows={3} maxLength={300} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Say something about your reel (optional)" />
-            <label className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
+            {SHOW_ADULT_TICK ? <label className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
               <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
               <span className="grow"><strong style={{ display: 'block' }}>This reel has sensitive content (18+)</strong><span className="small muted">It will be hidden behind a warning. Adult content that is not marked can be removed and the account suspended.</span></span>
-            </label>
+            </label> : null}
             <Button variant="primary" loading={busy} disabled={!file} onClick={() => void post()}>{busy ? 'Uploading…' : 'Post reel'}</Button>
             <p className="small faint">Reels are public. Only upload videos you have the right to share.</p>
           </div>

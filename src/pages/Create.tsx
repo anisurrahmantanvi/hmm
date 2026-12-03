@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Film, Globe, ImagePlus, Lock, Music, Users, X } from 'lucide-react'
+import { Check, Film, Globe, ImagePlus, Lock, MapPin, Music, Smile, Users, X } from 'lucide-react'
 import { useMe } from '@/app/AuthProvider'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button, IconButton } from '@/components/ui/Button'
@@ -66,6 +66,12 @@ export default function CreatePage() {
   const [confirm, setConfirm] = useState(false)
   const [sensitive, setSensitive] = useState(false)
   const [tracks, setTracks] = useState<MusicTrack[] | null>(null)
+  const [step, setStep] = useState<'write' | 'review'>('write')
+  const [discard, setDiscard] = useState(false)
+  const [placeOpen, setPlaceOpen] = useState(false)
+  const [place, setPlace] = useState('')
+  const [feelOpen, setFeelOpen] = useState(false)
+  const [audOpen, setAudOpen] = useState(false)
 
   const communities = useAsync(() => myCommunities(me.id), [me.id])
   useAutosize(area, text, 320)
@@ -168,55 +174,62 @@ export default function CreatePage() {
     { v: 'only_me', icon: Lock, title: 'Only me', hint: 'Just you, like a private note' },
   ]
 
+  const addToText = (extra: string) => {
+    setText((t) => (t + extra).slice(0, MAX_POST_LENGTH))
+  }
+  const hasDraft = text.trim().length > 0 || files.length > 0 || !!audio
+  const leave = () => (hasDraft ? setDiscard(true) : navigate(-1))
+  const FEELINGS = ['😊 Happy', '😍 Loved', '😎 Cool', '🥳 Celebrating', '😌 Peaceful', '🤩 Excited', '😢 Sad', '😴 Tired', '🙏 Thankful', '🤔 Thoughtful', '💪 Motivated', '😇 Blessed']
+
+  const toolbar = (
+    <div className="cw-bar">
+      <button type="button" className="cw-ic" aria-label="Add photos" disabled={busy || files.length >= MAX_POST_IMAGES} onClick={() => picker.current?.click()}><ImagePlus size={26} /></button>
+      <button type="button" className="cw-ic" aria-label="Share a video as a Reel" disabled={busy} onClick={() => navigate('/reels/new')}><Film size={26} /></button>
+      <EmojiButton
+        onPick={(emoji) => {
+          const r = insertAtCaret(area.current, text, emoji, MAX_POST_LENGTH)
+          setText(r.value)
+          restoreCaret(area.current, r.caret)
+        }}
+      />
+      <span className={`small cw-count ${text.length > MAX_POST_LENGTH * 0.9 ? '' : 'faint'}`} aria-live="polite">{text.length}/{MAX_POST_LENGTH}</span>
+      <Button variant="primary" className="cw-next" disabled={!canPost} onClick={() => setStep('review')}>Next</Button>
+    </div>
+  )
+
   return (
     <>
-      <PageHeader title="New post" back />
-      <div className="cp">
-        {error ? <ErrorBanner>{error}</ErrorBanner> : null}
-
-        <section className="cp-card" aria-label="Create post">
-          <div className="cp-step"><h2>01 · Create Post</h2><span className="cp-pill cp-pill--on">Step 1</span></div>
-          <div className="cp-who">
-            <Avatar src={asPage ? asPage.avatar_url : me.avatar_url} name={who} />
-            <div><strong>{who}</strong><span className="small muted" style={{ display: 'block' }}>{asPage ? 'Posting as your page (public)' : 'Share something with your community'}</span></div>
+      {step === 'write' ? (
+        <div className="cw">
+          <header className="cw-head">
+            <button type="button" className="cw-x" aria-label="Close" onClick={leave}><X size={26} /></button>
+            <h1>New post</h1>
+            <span className="cw-x" aria-hidden />
+          </header>
+          {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+          <div className="cw-who">
+            <Avatar src={asPage ? asPage.avatar_url : me.avatar_url} name={who} size="lg" />
+            <div>
+              <strong>{who}</strong>
+              <span className="small muted" style={{ display: 'block' }}>{asPage ? 'Posting as your page (public)' : audienceLabel}</span>
+            </div>
+          </div>
+          <div className="cw-chips" role="toolbar" aria-label="Add to your post">
+            <button type="button" className="cw-chip" onClick={openMusic}><Music size={18} aria-hidden /> Music</button>
+            <button type="button" className="cw-chip" onClick={() => setPlaceOpen(true)}><MapPin size={18} aria-hidden /> Location</button>
+            <button type="button" className="cw-chip" onClick={() => setFeelOpen(true)}><Smile size={18} aria-hidden /> Feeling/activity</button>
+            {!asPage ? <button type="button" className="cw-chip" onClick={() => setAudOpen(true)}><AudIcon size={18} aria-hidden /> {audienceLabel}</button> : null}
           </div>
           <textarea
             ref={area}
-            className="textarea cp-text"
+            className="cw-text"
             aria-label="Post text"
             placeholder="What's on your mind?"
             maxLength={MAX_POST_LENGTH}
-            rows={3}
             value={text}
             disabled={busy}
             onChange={(e) => setText(e.target.value)}
           />
-          <h3 className="cp-sub">Media</h3>
-          <div className="cp-media">
-            <button type="button" className="cp-tile" disabled={busy || files.length >= MAX_POST_IMAGES} onClick={() => picker.current?.click()}>
-              <ImagePlus size={30} aria-hidden style={{ color: '#2e9b6b' }} />
-              <strong>Photos</strong><span className="small muted">Select images</span>
-            </button>
-            <button type="button" className="cp-tile" disabled={busy} onClick={() => navigate('/reels/new')}>
-              <Film size={30} aria-hidden style={{ color: '#8a63d2' }} />
-              <strong>Videos</strong><span className="small muted">Share as a Reel</span>
-            </button>
-          </div>
-          <p className="small muted">Photos: up to {MAX_POST_IMAGES}. Videos are shared as Reels, in the Reels section.</p>
-          <div className="row">
-            <EmojiButton
-              onPick={(emoji) => {
-                const r = insertAtCaret(area.current, text, emoji, MAX_POST_LENGTH)
-                setText(r.value)
-                restoreCaret(area.current, r.caret)
-              }}
-            />
-            <IconButton label="Add music" onClick={openMusic}><Music size={20} /></IconButton>
-            <span className="spacer" />
-            <span className={`small ${text.length > MAX_POST_LENGTH * 0.9 ? '' : 'faint'}`} aria-live="polite">{text.length}/{MAX_POST_LENGTH}</span>
-          </div>
-          <input ref={picker} className="file-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple tabIndex={-1} aria-hidden onChange={onPick} />
-          <input ref={audioPicker} className="file-hidden" type="file" accept="audio/*" tabIndex={-1} aria-hidden onChange={onPickAudio} />
           {audio ? (
             <div className="glass row" style={{ padding: 10, borderRadius: 14 }}>
               <Music size={18} aria-hidden />
@@ -224,74 +237,111 @@ export default function CreatePage() {
               <IconButton label="Remove music" small onClick={() => { setAudio(null); setAudioFile(null) }}><X size={16} /></IconButton>
             </div>
           ) : null}
-        </section>
-
-        <section className="cp-card" aria-label="Preview post">
-          <div className="cp-step"><h2>02 · Preview Post</h2><span className="cp-pill">Step 2</span></div>
-          <div className="cp-prev">
-            <div className="cp-who">
-              <Avatar src={asPage ? asPage.avatar_url : me.avatar_url} name={who} size="sm" />
-              <strong className="grow">{who}</strong>
-              <AudIcon size={16} aria-hidden className="muted" />
-            </div>
-            <p className={text.trim() ? 'cp-prev__text' : 'cp-prev__text muted'}>{text.trim() || 'Your post text will appear here...'}</p>
-            {previews.length ? (
-              <div className="upload-grid" aria-label="Attached photos">
-                {previews.map((src, i) => (
-                  <div className="thumb" key={src}>
-                    <img src={src} alt={`Attachment ${i + 1}`} />
-                    <button type="button" aria-label={`Remove photo ${i + 1}`} disabled={busy} onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}><X size={16} /></button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="cp-empty"><ImagePlus size={34} aria-hidden /><span className="small">Media Preview</span></div>
-            )}
-            <div className="cp-prev__foot"><span className="small muted">Preview only</span><button type="button" className="link-btn" onClick={() => { area.current?.focus(); area.current?.scrollIntoView({ block: 'center' }) }}>Edit Post</button></div>
-          </div>
-        </section>
-
-        <section className="cp-card" aria-label="Audience">
-          <div className="cp-step"><h2>03 · Audience</h2><span className="cp-pill">Step 3</span></div>
-          {asPage ? (
-            <p className="small muted">Posting as <strong>{asPage.name}</strong>. Page posts are public and shown to the page's followers.</p>
-          ) : (
-            <>
-              {!communityId ? opts.map((o) => (
-                <button key={o.v} type="button" className="cp-opt" aria-pressed={visibility === o.v} disabled={busy} onClick={() => setVisibility(o.v)}>
-                  <o.icon size={22} aria-hidden />
-                  <span className="grow"><strong style={{ display: 'block' }}>{o.title}</strong><span className="small muted">{o.hint}</span></span>
-                  {visibility === o.v ? <Check size={18} className="cp-tick" aria-hidden /> : null}
-                </button>
-              )) : null}
-              {communities.data && communities.data.length ? (
-                <div className="field" style={{ marginTop: 8 }}>
-                  <label htmlFor="post-audience">Post to</label>
-                  <select id="post-audience" className="input" value={communityId} disabled={busy} onChange={(e) => setCommunityId(e.target.value)}>
-                    <option value="">Everyone (my profile)</option>
-                    {communities.data.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-                  </select>
+          {previews.length ? (
+            <div className="upload-grid" aria-label="Attached photos">
+              {previews.map((src, i) => (
+                <div className="thumb" key={src}>
+                  <img src={src} alt={`Attachment ${i + 1}`} />
+                  <button type="button" aria-label={`Remove photo ${i + 1}`} disabled={busy} onClick={() => setFiles((fs) => fs.filter((_, j) => j !== i))}><X size={16} /></button>
                 </div>
-              ) : null}
-            </>
-          )}
-        </section>
+              ))}
+            </div>
+          ) : null}
+          {toolbar}
+        </div>
+      ) : (
+        <>
+          <PageHeader title="Review & publish" back={false} actions={undefined} />
+          <div className="cp">
+            {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+            <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setStep('write')}>← Edit post</button>
+            <section className="cp-card" aria-label="Preview post">
+              <div className="cp-prev">
+                <div className="cp-who">
+                  <Avatar src={asPage ? asPage.avatar_url : me.avatar_url} name={who} size="sm" />
+                  <strong className="grow">{who}</strong>
+                  <AudIcon size={16} aria-hidden className="muted" />
+                </div>
+                <p className={text.trim() ? 'cp-prev__text' : 'cp-prev__text muted'}>{text.trim() || 'No text'}</p>
+                {previews.length ? (
+                  <div className="upload-grid" aria-label="Attached photos">
+                    {previews.map((src, i) => (<div className="thumb" key={src}><img src={src} alt={`Attachment ${i + 1}`} /></div>))}
+                  </div>
+                ) : null}
+              </div>
+            </section>
 
-        {SHOW_ADULT_TICK ? <section className="cp-card" aria-label="Sensitive content">
-          <label className="cp-opt" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20 }} />
-            <span className="grow"><strong style={{ display: 'block' }}>This post has sensitive content (18+)</strong><span className="small muted">Adult or graphic content must be marked. It is hidden behind a cover until a viewer taps. Pornography is not allowed at all.</span></span>
-          </label>
-        </section> : null}
+            <section className="cp-card" aria-label="Audience">
+              <div className="cp-step"><h2>Who can see this?</h2></div>
+              {asPage ? (
+                <p className="small muted">Posting as <strong>{asPage.name}</strong>. Page posts are public and shown to the page's followers.</p>
+              ) : (
+                <>
+                  {!communityId ? opts.map((o) => (
+                    <button key={o.v} type="button" className="cp-opt" aria-pressed={visibility === o.v} disabled={busy} onClick={() => setVisibility(o.v)}>
+                      <o.icon size={22} aria-hidden />
+                      <span className="grow"><strong style={{ display: 'block' }}>{o.title}</strong><span className="small muted">{o.hint}</span></span>
+                      {visibility === o.v ? <Check size={18} className="cp-tick" aria-hidden /> : null}
+                    </button>
+                  )) : null}
+                  {communities.data && communities.data.length ? (
+                    <div className="field" style={{ marginTop: 8 }}>
+                      <label htmlFor="post-audience">Post to</label>
+                      <select id="post-audience" className="input" value={communityId} disabled={busy} onChange={(e) => setCommunityId(e.target.value)}>
+                        <option value="">Everyone (my profile)</option>
+                        {communities.data.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+                      </select>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </section>
 
-        <section className="cp-card" aria-label="Publish">
-          <div className="cp-step"><h2>04 · Publish</h2><span className="cp-pill">Step 4</span></div>
-          <Button variant="primary" loading={busy} disabled={!canPost} onClick={() => setConfirm(true)} style={{ width: '100%', minHeight: 48 }}>
-            {busy && files.length ? 'Uploading…' : 'Publish Post'}
-          </Button>
-          <p className="small muted" style={{ textAlign: 'center' }}>Post will be published after confirmation.</p>
-        </section>
-      </div>
+            {SHOW_ADULT_TICK ? <section className="cp-card" aria-label="Sensitive content">
+              <label className="cp-opt" style={{ cursor: 'pointer' }}>
+                <input type="checkbox" checked={sensitive} disabled={busy} onChange={(e) => setSensitive(e.target.checked)} style={{ width: 20, height: 20 }} />
+                <span className="grow"><strong style={{ display: 'block' }}>This post has sensitive content (18+)</strong><span className="small muted">Adult or graphic content must be marked. It is hidden behind a cover until a viewer taps. Pornography is not allowed at all.</span></span>
+              </label>
+            </section> : null}
+
+            <Button variant="primary" loading={busy} disabled={!canPost} onClick={() => setConfirm(true)} style={{ width: '100%', minHeight: 48 }}>
+              {busy && files.length ? 'Uploading…' : 'Publish post'}
+            </Button>
+          </div>
+        </>
+      )}
+      <input ref={picker} className="file-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple tabIndex={-1} aria-hidden onChange={onPick} />
+      <input ref={audioPicker} className="file-hidden" type="file" accept="audio/*" tabIndex={-1} aria-hidden onChange={onPickAudio} />
+
+      <ConfirmDialog open={discard} title="Discard this post?" message="Your text and photos will be lost." confirmLabel="Discard" danger onClose={() => setDiscard(false)} onConfirm={() => navigate(-1)} />
+
+      <Dialog open={placeOpen} title="Add location" onClose={() => setPlaceOpen(false)}>
+        <div className="col">
+          <input className="input" aria-label="Place name" placeholder="Where are you? (e.g. Dhaka)" maxLength={60} value={place} onChange={(e) => setPlace(e.target.value)} />
+          <Button variant="primary" disabled={!place.trim()} onClick={() => { addToText(`\n📍 ${place.trim()}`); setPlace(''); setPlaceOpen(false) }}>Add</Button>
+        </div>
+      </Dialog>
+
+      <Dialog open={feelOpen} title="How are you feeling?" onClose={() => setFeelOpen(false)}>
+        <div className="cw-feel">
+          {FEELINGS.map((f) => (
+            <button key={f} type="button" className="cp-opt" onClick={() => { const [emo, ...w] = f.split(' '); addToText(`\n${emo} feeling ${w.join(' ').toLowerCase()}`); setFeelOpen(false) }}>{f}</button>
+          ))}
+        </div>
+      </Dialog>
+
+      <Dialog open={audOpen} title="Who can see your post?" onClose={() => setAudOpen(false)}>
+        <div className="col">
+          {opts.map((o) => (
+            <button key={o.v} type="button" className="cp-opt" aria-pressed={visibility === o.v && !communityId} onClick={() => { setVisibility(o.v); setCommunityId(''); setAudOpen(false) }}>
+              <o.icon size={22} aria-hidden />
+              <span className="grow"><strong style={{ display: 'block' }}>{o.title}</strong><span className="small muted">{o.hint}</span></span>
+              {visibility === o.v && !communityId ? <Check size={18} className="cp-tick" aria-hidden /> : null}
+            </button>
+          ))}
+          <p className="small muted">To post in a community, tap Next and choose it there.</p>
+        </div>
+      </Dialog>
 
       <ConfirmDialog
         open={confirm}

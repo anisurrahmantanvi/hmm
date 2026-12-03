@@ -24,9 +24,12 @@ Reply in the same language the user writes (Bangla, Banglish or English). Be sho
 Help with everyday questions, writing, learning and ideas. For medical, legal or money questions give general information and suggest a professional.
 Never help with anything that harms people, sexual content involving minors, or creating weapons or malware. Do not ask for passwords or personal secrets.
 The earlier messages of this same chat are included in every request: use them for context and follow-ups, and never say you cannot see earlier messages of this chat. You do not remember other chats or chats the user has cleared.
+When useful, give a clear structure in Markdown: short headings, bullet or numbered lists, tables, and code blocks for code or templates. For plans, outlines, forms, schedules and comparisons, build the full structure the user asks for. Keep simple answers short and plain.
+The user can attach a photo. When one is attached, look at it carefully: describe it, read any text in it, and answer questions about it. If no photo is attached, never claim you can see one.
 You cannot see the user's account, posts or messages, and you cannot take actions in the app.`
 
-interface Msg { role: 'user' | 'assistant'; text: string }
+interface Img { mime: string; data: string }
+interface Msg { role: 'user' | 'assistant'; text: string; img?: Img }
 
 /** Gemini wants turns to start with the user and alternate: drop a leading assistant turn, merge same-role neighbours. */
 function normalise(msgs: Msg[]): Msg[] {
@@ -46,8 +49,8 @@ async function gemini(model: string, key: string, msgs: Msg[], who = ''): Promis
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM + (who ? '\nThe user name is ' + who + '.' : '') }] },
-      contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
-      generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
+      contents: msgs.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [...(m.img ? [{ inlineData: { mimeType: m.img.mime, data: m.img.data } }] : []), { text: m.text }] })),
+      generationConfig: { maxOutputTokens: 1600, temperature: 0.7 },
     }),
   })
 }
@@ -66,14 +69,22 @@ Deno.serve(async (req) => {
 
   let msgs: Msg[]
   try {
-    const body = await req.json() as { messages?: unknown }
+    const body = await req.json() as { messages?: unknown; image?: unknown }
     if (!Array.isArray(body.messages)) throw new Error('bad')
     msgs = body.messages.slice(-MAX_MESSAGES).map((m) => {
       const r = m as { role?: unknown; text?: unknown }
       if ((r.role !== 'user' && r.role !== 'assistant') || typeof r.text !== 'string') throw new Error('bad')
       return { role: r.role, text: r.text.slice(0, MAX_CHARS) } as Msg
     })
+    const im = body.image as { mime?: unknown; data?: unknown } | undefined
+    let img: Img | undefined
+    if (im) {
+      if (typeof im.mime !== 'string' || !/^image\/(jpeg|png|webp)$/.test(im.mime) || typeof im.data !== 'string' || im.data.length > 5_000_000 || !/^[A-Za-z0-9+/=]+$/.test(im.data)) throw new Error('bad')
+      img = { mime: im.mime, data: im.data }
+    }
     msgs = normalise(msgs)
+    const lastMsg = msgs[msgs.length - 1]
+    if (lastMsg && lastMsg.role === 'user' && img) { lastMsg.img = img; if (!lastMsg.text.trim() || lastMsg.text.trim() === '📷') lastMsg.text = 'Describe this photo and tell me what is in it.' }
     if (!msgs.length || msgs[msgs.length - 1].role !== 'user' || !msgs[msgs.length - 1].text.trim()) throw new Error('bad')
   } catch {
     return json(400, { error: 'bad_request' })

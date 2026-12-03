@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { ImagePlus, Mic, Send, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { Download, ImagePlus, Mic, Palette, Share2, Send, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { canListen, canSpeak, listen, speak, speakable, stopListening, stopSpeaking, type VoiceLang } from '@/lib/voice'
 import { AiMarkdown } from '@/components/ui/AiMarkdown'
 import { compressImage } from '@/lib/attach'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { askAi, type AiImage, type AiMessage } from '@/services/ai'
+import { askAi, makeImage, type AiImage, type AiMessage } from '@/services/ai'
 
 const KEY = 'iconnecto.aiChat'
 const NOTES: Record<string, string> = {
@@ -20,6 +20,30 @@ function load(): AiMessage[] {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '[]') as AiMessage[]
     return Array.isArray(v) ? v.filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').slice(-40) : []
   } catch { return [] }
+}
+
+const PIC_NOTES: Record<string, string> = {
+  not_configured: 'ছবি তৈরির সেবা এখনো চালু হয়নি।',
+  limit: 'আজকের ছবি তৈরির সীমা (৮টি) শেষ। কাল আবার চেষ্টা করুন।',
+  face: 'মুখ বা চেহারা বদলানো/অদলবদল করা যায় না। ব্যাকগ্রাউন্ড, স্টাইল, রং বা অন্য কিছু বদলাতে বলুন।',
+  unsafe: 'এই ধরনের ছবি তৈরি করা যায় না। অন্য কিছু চেষ্টা করুন।',
+  refused: 'AI এই ছবিটা বানাতে রাজি হয়নি। অন্যভাবে লিখে চেষ্টা করুন।',
+  no_image_access: 'এই মুহূর্তে ছবি তৈরির সেবা পাওয়া যাচ্ছে না (Gemini কী-তে ছবি তৈরির অনুমতি/কোটা নেই)। অ্যাডমিনকে জানান।',
+  network: 'ইন্টারনেট সংযোগে সমস্যা। আবার চেষ্টা করুন।',
+  error: 'ছবি তৈরি করা যায়নি। আবার চেষ্টা করুন।',
+}
+const dataUrl = (i: { mime: string; data: string }) => `data:${i.mime};base64,${i.data}`
+async function saveOrShare(img: string, share: boolean): Promise<void> {
+  const blob = await (await fetch(img)).blob()
+  const file = new File([blob], `iconnecto-ai-${Date.now()}.${blob.type.includes('jpeg') ? 'jpg' : 'png'}`, { type: blob.type })
+  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
+  if (share && nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: 'iConnecto AI' }); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = file.name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
 }
 
 const VKEY = 'iconnecto.aiVoice'
@@ -39,6 +63,7 @@ export default function AiChatPage() {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [listening, setListening] = useState(false)
+  const [picMode, setPicMode] = useState(false)
   const [speakOn, setSpeakOn] = useState(() => readFlag(VKEY, '0') === '1')
   const [vlang, setVlang] = useState<VoiceLang>(() => (readFlag(VLKEY, 'bn-BD') === 'en-US' ? 'en-US' : 'bn-BD'))
   const end = useRef<HTMLDivElement>(null)
@@ -92,6 +117,20 @@ export default function AiChatPage() {
     const t = (override ?? text).trim()
     if ((!t && !photo) || busy) return
     const sent = photo
+    if (picMode) {
+      if (!t) { setNote('কী ছবি চান বা ছবিতে কী বদলাতে চান, লিখুন।'); return }
+      const asked: AiMessage[] = [...msgs, { role: 'user', text: t.slice(0, 800), img: sent?.url }]
+      setMsgs(asked)
+      setText('')
+      setPhoto(null)
+      setNote('')
+      setBusy(true)
+      const p = await makeImage(t.slice(0, 800), sent?.img)
+      setBusy(false)
+      if (p.ok) setMsgs([...asked, { role: 'assistant', text: p.text || (sent ? '🖼️ ছবি বদলে দিয়েছি।' : '🖼️ ছবি তৈরি হয়েছে।'), img: dataUrl(p.image) }])
+      else setNote(p.reason === 'refused' && p.text ? p.text : PIC_NOTES[p.reason] ?? PIC_NOTES.error)
+      return
+    }
     const next: AiMessage[] = [...msgs, { role: 'user', text: t.slice(0, 2000) || '📷', img: sent?.url }]
     setMsgs(next)
     setText('')
@@ -136,8 +175,18 @@ export default function AiChatPage() {
           ) : null}
           {msgs.map((m, i) => m.role === 'assistant' ? (
             <Fragment key={i}>
-              <div className="ai__msg ai__msg--assistant"><AiMarkdown text={m.text} /></div>
-              <button type="button" className="ai__copy" onClick={() => { void navigator.clipboard?.writeText(m.text).then(() => setNote('কপি হয়েছে।'), () => undefined) }}>Copy</button>
+              <div className="ai__msg ai__msg--assistant">
+                {m.img ? <img className="ai__pic" src={m.img} alt="AI-made picture" /> : null}
+                <AiMarkdown text={m.text} />
+              </div>
+              {m.img ? (
+                <div className="ai__tools">
+                  <button type="button" className="ai__copy" onClick={() => { void saveOrShare(m.img as string, false).catch(() => setNote('সেভ করা যায়নি। ছবিটি চেপে ধরে সেভ করুন।')) }}><Download size={14} aria-hidden /> Save</button>
+                  <button type="button" className="ai__copy" onClick={() => { void saveOrShare(m.img as string, true).catch(() => undefined) }}><Share2 size={14} aria-hidden /> Share</button>
+                </div>
+              ) : (
+                <button type="button" className="ai__copy" onClick={() => { void navigator.clipboard?.writeText(m.text).then(() => setNote('কপি হয়েছে।'), () => undefined) }}>Copy</button>
+              )}
             </Fragment>
           ) : (
             <div key={i} className="ai__msg ai__msg--user">
@@ -157,13 +206,14 @@ export default function AiChatPage() {
           </div>
         ) : null}
         <form className="ai__bar" onSubmit={(e) => { e.preventDefault(); void send() }}>
+          <button type="button" className={`icon-btn ${picMode ? 'ai__mic--on ai__mode' : ''}`} aria-label="Picture studio" aria-pressed={picMode} title="ছবি তৈরি / এডিট" onClick={() => { setPicMode((v) => !v); setNote(picMode ? '' : 'ছবি তৈরির মোড চালু। লিখুন কী ছবি চান। ছবি যোগ করে লিখলে সেটাই এডিট হবে (মুখ বদলানো যাবে না)।') }}><Palette size={22} /></button>
           <button type="button" className="icon-btn" aria-label="Attach a photo" disabled={busy} onClick={() => picker.current?.click()}><ImagePlus size={22} /></button>
           <input ref={picker} className="file-hidden" type="file" accept="image/jpeg,image/png,image/webp" tabIndex={-1} aria-hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = '' }} />
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
-            placeholder={listening ? 'শুনছি… বলুন' : 'কিছু জিজ্ঞেস করুন…'}
+            placeholder={listening ? 'শুনছি… বলুন' : picMode ? 'কী ছবি চান? (যেমন: পাহাড়ের ওপর সূর্যোদয়)' : 'কিছু জিজ্ঞেস করুন…'}
             rows={1}
             maxLength={2000}
             aria-label="Message to iConnecto AI"

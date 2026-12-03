@@ -26,6 +26,8 @@ jobs:
         run: supabase functions deploy send-push --no-verify-jwt --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy purge-accounts (daily clean-up of accounts past their 30-day deletion wait)
         run: supabase functions deploy purge-accounts --no-verify-jwt --yes --project-ref "${{ inputs.project_ref }}"
+      - name: Deploy ai-image (iConnecto AI picture studio; signed-in users only, uses GEMINI_API_KEY)
+        run: supabase functions deploy ai-image --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy scan-post (AI check of new posts for sexual content; called by a database trigger)
         run: supabase functions deploy scan-post --no-verify-jwt --yes --project-ref "${{ inputs.project_ref }}"
       - name: Deploy log-login (records the IP of sign-ins, signed-in users only)

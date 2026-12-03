@@ -26,3 +26,30 @@ export async function askAi(messages: AiMessage[], image?: AiImage, voice = fals
     return { ok: false, reason: 'network' }
   }
 }
+
+export type AiPicResult =
+  | { ok: true; image: { mime: string; data: string }; text: string }
+  | { ok: false; reason: 'not_configured' | 'limit' | 'face' | 'unsafe' | 'refused' | 'no_image_access' | 'network' | 'error'; text?: string }
+
+/** Creates a picture from words, or edits/transforms the attached photo (faces are never changed). Edge Function ai-image. */
+export async function makeImage(prompt: string, image?: AiImage): Promise<AiPicResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke('ai-image', { body: { prompt, image } })
+    if (error) {
+      const ctx = (error as { context?: Response }).context
+      const status = ctx?.status
+      let kind = ''
+      try { kind = ((await ctx?.json()) as { error?: string } | undefined)?.error ?? '' } catch { /* ignore */ }
+      if (status === 503 || status === 404) return { ok: false, reason: 'not_configured' }
+      if (status === 429) return { ok: false, reason: 'limit' }
+      if (kind === 'face' || kind === 'unsafe' || kind === 'no_image_access') return { ok: false, reason: kind }
+      return { ok: false, reason: 'error' }
+    }
+    const d = data as { image?: { mime: string; data: string }; text?: string; refused?: boolean } | null
+    if (d?.image?.data) return { ok: true, image: d.image, text: d.text ?? '' }
+    if (d?.refused) return { ok: false, reason: 'refused', text: d.text }
+    return { ok: false, reason: 'error' }
+  } catch {
+    return { ok: false, reason: 'network' }
+  }
+}

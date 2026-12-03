@@ -1,0 +1,46 @@
+/* Premium look for the remaining pages: Notifications, Settings, Explore, Profile, iConnecto AI.
+   Same language as Home: big soft cards, round shapes, one deep-green accent for "selected". CSS only, no behaviour change. */
+:root { --pm-green: #2f4a37; --pm-radius: 22px; }
+
+/* ---- Page titles ---- */
+.page-header h1 { font-weight: 800; letter-spacing: -.02em; }
+
+/* ---- Notifications: every item is its own card ---- */
+.glass.notif-list { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; display: flex; flex-direction: column; gap: 10px; }
+.notif-list .notif { position: relative; background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--pm-radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.notif-list .notif:first-child { border-top: 1px solid var(--glass-border); }
+.notif-list .notif--unread { background: color-mix(in srgb, var(--accent) 10%, var(--glass)); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.notif-list .notif--unread::before { content: ''; position: absolute; left: 7px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--accent); }
+.notif-list .notif__main { padding: 14px 14px 14px 20px; }
+.notif-list .notif:active { transform: scale(.99); }
+
+/* ---- Settings: round tinted icon chips, roomy rows ---- */
+.settings-list .list-row { min-height: 62px; }
+.settings-list .list-row svg:not(.chev) { box-sizing: content-box; padding: 9px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+.settings-user { border-radius: var(--pm-radius); }
+.section-title { margin-top: 10px; }
+
+/* ---- Explore: bigger search, green selected tab, softer chips ---- */
+.search-box { min-height: 52px; background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--shadow-sm); }
+.tabs { background: var(--hover); }
+.tab { border-radius: var(--r-pill); font-weight: 600; }
+.tab[aria-selected='true'] { background: var(--pm-green); color: #fff; box-shadow: var(--shadow-sm); }
+html.obsidian .tab[aria-selected='true'] { background: rgba(139, 92, 255, .28); color: #fff; }
+.chip { border-radius: var(--r-pill); }
+
+/* ---- Profile: soft big card, stats as tiles ---- */
+.profile-head { border-radius: 26px; }
+.profile-head .stats { gap: 8px; }
+.profile-head .stats > * { flex: 1; text-align: center; padding: 10px 4px; border-radius: 16px; background: var(--hover); min-width: 0; }
+.profile-head .stats strong { font-size: 19px; }
+.profile-head .stats span { font-size: 12.5px; }
+
+/* ---- iConnecto AI ---- */
+.ai__hello { margin: 18px 0; padding: 28px 18px; border-radius: 26px; background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--shadow-sm); }
+.ai__hello > svg { padding: 14px; box-sizing: content-box; border-radius: 50%; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.ai__msg { box-shadow: var(--shadow-sm); }
+.ai__msg--user { background: linear-gradient(135deg, var(--pm-green), color-mix(in srgb, var(--pm-green) 70%, #000)); color: #fff; }
+.ai__msg--assistant { background: var(--glass-strong); border: 1px solid var(--glass-border); }
+.ai__bar { box-shadow: var(--shadow-md); border-color: var(--glass-border); }
+.ai__send { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+.ai__note { background: var(--glass); }

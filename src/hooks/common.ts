@@ -124,6 +124,7 @@ const LS_PREFIX = 'ic:c:'
 function readCache<T>(key: string | undefined): T | null {
   if (!key) return null
   if (memCache.has(key)) return memCache.get(key) as T
+  if (key.startsWith('auto:')) return null // automatic keys live in memory only
   try {
     const raw = localStorage.getItem(LS_PREFIX + key)
     if (raw) {
@@ -138,6 +139,8 @@ function readCache<T>(key: string | undefined): T | null {
 function writeCache(key: string | undefined, value: unknown) {
   if (!key || value == null) return
   memCache.set(key, value)
+  if (memCache.size > 300) memCache.delete(memCache.keys().next().value as string) // keep memory small: drop the oldest
+  if (key.startsWith('auto:')) return
   try {
     const raw = JSON.stringify(value)
     if (raw.length < 200_000) localStorage.setItem(LS_PREFIX + key, raw)
@@ -157,7 +160,18 @@ export function clearPageCache() {
  * With `cacheKey` (must include the user id and anything the result depends on) the last result is shown at once
  * while fresh data loads in the background, so pages open instantly.
  */
-export function useAsync<T>(loader: () => Promise<T>, deps: unknown[], cacheKey?: string) {
+function autoKey(loader: () => unknown, deps: unknown[]): string | undefined {
+  try {
+    const src = loader.toString()
+    let h = 0
+    for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0
+    return `auto:${h}:${JSON.stringify(deps)}`
+  } catch { return undefined }
+}
+
+export function useAsync<T>(loader: () => Promise<T>, deps: unknown[], explicitKey?: string) {
+  // No key given: remember the last result in memory only (never on disk), so going back to a page shows it instantly while fresh data loads.
+  const cacheKey = explicitKey ?? autoKey(loader, deps)
   const [data, setData] = useState<T | null>(() => readCache<T>(cacheKey))
   const [loading, setLoading] = useState(() => readCache<T>(cacheKey) == null)
   const [error, setError] = useState<string | null>(null)

@@ -32,7 +32,7 @@ createRoot(rootEl).render(
       <ThemeProvider>
         <I18nProvider>
           <ToastProvider>
-            <BrowserRouter basename={ROUTER_BASENAME}>
+            <BrowserRouter basename={ROUTER_BASENAME} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <App />
             </BrowserRouter>
           </ToastProvider>

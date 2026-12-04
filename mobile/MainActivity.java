@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
       if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
     }
     super.onCreate(savedInstanceState);
+    CallService.clearStale(this);
 
     WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     getWindow().setStatusBarColor(Color.TRANSPARENT);

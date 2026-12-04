@@ -61,6 +61,25 @@ public class CallService extends Service {
     return START_NOT_STICKY;
   }
 
+  /** The user swiped the app away: the call page is gone, so the "call in progress" notification must go too. */
+  @Override
+  public void onTaskRemoved(Intent rootIntent) {
+    try { stopForeground(true); } catch (Exception ignored) { }
+    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+    if (nm != null) nm.cancel(7001);
+    stopSelf();
+    super.onTaskRemoved(rootIntent);
+  }
+
+  /** On a fresh app start no call can be running yet, so remove any leftover "call in progress" notification. */
+  static void clearStale(Context c) {
+    if (active) return;
+    try {
+      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+      if (nm != null) nm.cancel(7001);
+    } catch (Exception ignored) { }
+  }
+
   @Override
   public void onDestroy() {
     active = false;

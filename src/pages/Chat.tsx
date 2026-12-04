@@ -21,6 +21,7 @@ import { EmojiButton } from '@/components/ui/EmojiButton'
 import { EmptyState, ErrorState, Spinner } from '@/components/ui/Feedback'
 import { useToast } from '@/components/ui/Toast'
 import { usePaged, useAsync } from '@/hooks/common'
+import { cleanMicrophone } from '@/lib/callAudio'
 import { usePresence } from '@/hooks/presence'
 import { useTyping } from '@/hooks/useTyping'
 import { chatLookStyle } from '@/lib/chatLook'
@@ -327,15 +328,20 @@ export default function ChatPage() {
   const startRec = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { toast.error('Voice recording is not supported here.'); return }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const raw = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+      // Same voice cleaning as calls; if it cannot start we record the plain microphone.
+      const clean = await cleanMicrophone(raw)
+      const stream = clean ? new MediaStream([clean.track]) : raw
       const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported(m))
-      const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
+      const r = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64000 })
       recChunks.current = []
       recCancel.current = false
       const started = Date.now()
       r.ondataavailable = (ev) => { if (ev.data.size) recChunks.current.push(ev.data) }
       r.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
+        raw.getTracks().forEach((t) => t.stop())
+        clean?.close()
         stopTimer()
         setRec(null)
         if (recCancel.current) return

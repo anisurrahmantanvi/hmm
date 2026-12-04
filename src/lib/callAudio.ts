@@ -36,7 +36,11 @@ registerProcessor('voice-gate', VoiceGate);
 
 export interface CleanMic { track: MediaStreamTrack; close: () => void }
 
+/** Switched OFF: people preferred the plain microphone sound. Set to true to bring the voice shaping back. */
+const VOICE_ENHANCE = false
+
 export async function cleanMicrophone(stream: MediaStream): Promise<CleanMic | null> {
+  if (!VOICE_ENHANCE) return null
   try {
     const mic = stream.getAudioTracks()[0]
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -68,7 +72,7 @@ export async function cleanMicrophone(stream: MediaStream): Promise<CleanMic | n
 
 /** Asks the Opus voice codec for speech settings: mono, forward error correction, and no data during silence. */
 export function tuneOpus(sdp: string | undefined): string | undefined {
-  if (!sdp) return sdp
+  if (!sdp || !VOICE_ENHANCE) return sdp
   try {
     const m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp)
     if (!m) return sdp

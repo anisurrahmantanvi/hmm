@@ -43,7 +43,7 @@ export class CallEngine {
     }
     this.h.onState('getting-media')
     this.local = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      audio: { echoCancellation: true, noiseSuppression: true },
       video: this.type === 'video' ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } : false,
     })
     if (this.closed) {

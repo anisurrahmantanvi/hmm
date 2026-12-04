@@ -1,6 +1,8 @@
 package com.iconnecto.app;
 
 import android.content.Intent;
+import android.content.Context;
+import android.media.AudioManager;
 import android.os.Build;
 import android.view.WindowManager;
 
@@ -30,6 +32,20 @@ public class CallKeeperPlugin extends Plugin {
   public void stop(PluginCall call) {
     try {
       getContext().stopService(new Intent(getContext(), CallService.class));
+      call.resolve();
+    } catch (Exception e) {
+      call.reject(e.getMessage());
+    }
+  }
+
+  /** Chooses where the call sound comes out: the loudspeaker (on = true) or the quiet earpiece / connected headset. */
+  @PluginMethod
+  public void setSpeaker(PluginCall call) {
+    final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+    try {
+      AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+      am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+      am.setSpeakerphoneOn(on);
       call.resolve();
     } catch (Exception e) {
       call.reject(e.getMessage());

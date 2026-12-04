@@ -21,7 +21,7 @@ class VoiceGate extends AudioWorkletProcessor {
     // Voice level: so a whisper is lifted and a loud voice is not too loud. Only learns while you speak, and never lifts the background much.
     if (open) {
       this.lvl += (rms - this.lvl) * (rms > this.lvl ? 0.05 : 0.01);
-      const want = Math.min(10, 0.02 / this.floor, 0.09 / Math.max(this.lvl, 0.0015));
+      const want = Math.min(8, 0.02 / this.floor, 0.07 / Math.max(this.lvl, 0.0015));
       this.agc += (Math.max(1, want) - this.agc) * 0.002;
     }
     const target = this.hold > 0 ? 1 : 0.07;

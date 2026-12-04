@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -83,6 +84,11 @@ public class CallService extends Service {
   @Override
   public void onDestroy() {
     active = false;
+    try {
+      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+      am.setSpeakerphoneOn(false);
+      am.setMode(AudioManager.MODE_NORMAL);
+    } catch (Exception ignored) { }
     if (wake != null && wake.isHeld()) wake.release();
     wake = null;
     super.onDestroy();

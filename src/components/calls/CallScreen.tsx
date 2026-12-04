@@ -1,7 +1,8 @@
 import { PeerBadge } from '@/components/ui/PeerBadge'
 import { useEffect, useRef, useState } from 'react'
 import { startRing, stopRing } from '@/lib/ringtone'
-import { Loader2, Mic, MicOff, Phone, PhoneOff, Video, VideoOff, TriangleAlert } from 'lucide-react'
+import { Loader2, Mic, MicOff, Phone, PhoneOff, Video, VideoOff, TriangleAlert, Volume2, Ear } from 'lucide-react'
+import { canRouteCallAudio, currentCallSpeaker, setCallSpeaker } from '@/lib/callKeeper'
 import type { CallApi } from '@/hooks/useCall'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -48,6 +49,16 @@ export function CallScreen({ api, onClose }: { api: CallApi; onClose: () => void
   const isVideo = api.call?.call_type === 'video'
   const showRemoteVideo = isVideo && api.remoteStream !== null
   const name = api.peer?.display_name || api.peer?.username || 'Unknown'
+  // Voice calls start on the quiet earpiece (like a phone call), video calls on the loudspeaker. The button switches.
+  const [speaker, setSpeakerState] = useState<boolean>(() => currentCallSpeaker() ?? false)
+  const answered = phase === 'connecting' || phase === 'connected'
+  useEffect(() => {
+    if (!answered || !canRouteCallAudio()) return
+    let on = currentCallSpeaker()
+    if (on === null) { on = isVideo; setCallSpeaker(on) } else if (on !== undefined) setCallSpeaker(on)
+    setSpeakerState(on)
+  }, [answered, isVideo])
+  const toggleSpeaker = () => { const next = !speaker; setSpeakerState(next); setCallSpeaker(next) }
   const live = phase === 'starting' || phase === 'ringing' || phase === 'connecting' || phase === 'connected'
 
   // The caller hears a ring-back tone until the other person answers.
@@ -129,6 +140,14 @@ export function CallScreen({ api, onClose }: { api: CallApi; onClose: () => void
               </button>
               {api.muted ? 'Unmute' : 'Mute'}
             </span>
+            {canRouteCallAudio() ? (
+              <span className="call-btn-label">
+                <button type="button" className="call-btn" data-off={!speaker} aria-pressed={speaker} aria-label={speaker ? 'Switch to earpiece' : 'Switch to loudspeaker'} onClick={toggleSpeaker}>
+                  {speaker ? <Volume2 size={26} /> : <Ear size={26} />}
+                </button>
+                {speaker ? 'Speaker' : 'Earpiece'}
+              </span>
+            ) : null}
             {isVideo ? (
               <span className="call-btn-label">
                 <button

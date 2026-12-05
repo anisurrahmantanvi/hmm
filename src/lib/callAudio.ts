@@ -4,6 +4,13 @@
  * It runs on the audio thread (AudioWorklet), so it keeps working even when the screen is off.
  * If anything is unsupported or fails, the caller just uses the plain microphone: a call never breaks because of this.
  */
+/** Voice cleaning: removes hiss and background, keeps your natural loudness. */
+const VOICE_ENHANCE = true
+/** Opus speech settings (mono, low bitrate): off, the default call sound is kept. */
+const TUNE_OPUS = false
+/** Volume lift for quiet voices: off, it made calls too loud. The cleaning below only removes noise; it never makes you louder. */
+const LIFT_QUIET_VOICE = false
+
 const GATE_CODE = `
 const LIFT = ${LIFT_QUIET_VOICE};
 class VoiceGate extends AudioWorkletProcessor {
@@ -37,12 +44,6 @@ registerProcessor('voice-gate', VoiceGate);
 
 export interface CleanMic { track: MediaStreamTrack; close: () => void }
 
-/** Voice cleaning: removes hiss and background, keeps your natural loudness. */
-const VOICE_ENHANCE = true
-/** Opus speech settings (mono, low bitrate): off, the default call sound is kept. */
-const TUNE_OPUS = false
-/** Volume lift for quiet voices: off, it made calls too loud. The cleaning below only removes noise; it never makes you louder. */
-const LIFT_QUIET_VOICE = false
 
 export async function cleanMicrophone(stream: MediaStream): Promise<CleanMic | null> {
   if (!VOICE_ENHANCE) return null

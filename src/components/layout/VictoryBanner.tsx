@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
 
-/** Victory Day of Bangladesh is on 16 December. The banner is shown on the 15th and 16th (Dhaka time), once per open until it is closed. */
+/** Victory Day of Bangladesh is on 16 December. From 5 to 16 December (Dhaka time) a banner shows when the app opens; tapping it anywhere closes it. */
 const KEY = 'iconnecto.victory.closed'
 
 function dhakaParts(): { year: number; month: number; day: number } {
@@ -14,10 +13,11 @@ function dhakaParts(): { year: number; month: number; day: number } {
     return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }
   }
 }
+const bn = (n: number) => n.toLocaleString('bn-BD')
 
 export function VictoryBanner() {
   const t = dhakaParts()
-  const on = t.month === 12 && (t.day === 15 || t.day === 16)
+  const on = t.month === 12 && t.day >= 5 && t.day <= 16
   const mark = `${t.year}-${t.day}`
   const [closed, setClosed] = useState(() => {
     try { return sessionStorage.getItem(KEY) === mark } catch { return false }
@@ -27,14 +27,14 @@ export function VictoryBanner() {
     setClosed(true)
     try { sessionStorage.setItem(KEY, mark) } catch { /* the banner just shows again next time */ }
   }
+  const left = 16 - t.day
   return (
-    <div className="victory" role="status">
+    <div className="victory" role="button" tabIndex={0} aria-label="বিজয় দিবসের ব্যানার, বন্ধ করতে চাপুন" onClick={close} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') close() }}>
       <span className="victory__sun" aria-hidden />
       <span className="victory__text">
-        <strong>মহান বিজয় দিবসের শুভেচ্ছা</strong>
-        <span className="small">১৬ ডিসেম্বর — ত্রিশ লক্ষ শহীদ ও বীর মুক্তিযোদ্ধাদের প্রতি গভীর শ্রদ্ধা। জয় বাংলা।</span>
+        <strong>মহান বিজয় দিবস · ১৬ ডিসেম্বর</strong>
+        <span className="small">{left === 0 ? 'আজ মহান বিজয় দিবস' : `আজ ${bn(t.day)} ডিসেম্বর · বিজয় দিবসের আর ${bn(left)} দিন বাকি`}</span>
       </span>
-      <button type="button" className="victory__x" aria-label="Close" onClick={close}><X size={18} aria-hidden /></button>
     </div>
   )
 }

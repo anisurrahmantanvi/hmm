@@ -103,17 +103,18 @@ function AiFlags() {
   return (
     <>
       <h2 className="section-title">AI scan: possible sexual content</h2>
-      {rows.length === 0 ? <p className="small muted">Nothing flagged. New posts are checked automatically.</p> : rows.map((x) => (
+      {rows.length === 0 ? <p className="small muted">Nothing flagged. New posts, stories, profile and cover photos and reel captions are checked automatically.</p> : rows.map((x) => (
         <GlassPanel key={x.id} padded className="admin-report">
           <div className="row"><strong>{x.verdict === 'suggestive' ? 'Suggestive' : x.verdict === 'blocked' ? 'Blocked by Google filter' : 'Explicit'}</strong><span className="small faint">{x.confidence != null ? ` ${Math.round(x.confidence * 100)}%` : ''}</span><span className="grow" /><span className="small faint">{timeAgo(x.created_at)}</span></div>
-          <div className="small muted">@{x.author}{x.verdict !== 'suggestive' ? ' · already covered with a warning' : ''}</div>
+          <div className="small muted">@{x.author} · {({ post: 'Post', story: 'Story', avatar: 'Profile photo', cover: 'Cover photo', reel: 'Reel caption' })[x.target_type]}{x.verdict !== 'suggestive' && (x.target_type === 'post' || x.target_type === 'reel') ? ' · already covered with a warning' : ''}</div>
+          {x.media && x.target_type !== 'post' ? <img src={x.media} alt="" style={{ maxWidth: 160, maxHeight: 160, borderRadius: 12 }} loading="lazy" /> : null}
           {x.reason ? <p className="small">{x.reason}</p> : null}
           {x.excerpt ? <p className="admin-report__target">{x.excerpt}</p> : null}
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <Link className="btn btn--glass" to={`/p/${x.post_id}`}>View post</Link>
-            <Button variant="primary" onClick={() => void act(() => adminResolveAiFlag(x.id, 'confirm'))}>Yes, adult (keep cover)</Button>
+            {x.target_type === 'post' && x.post_id ? <Link className="btn btn--glass" to={`/p/${x.post_id}`}>View post</Link> : null}
+            <Button variant="primary" onClick={() => void act(() => adminResolveAiFlag(x.id, 'confirm'))}>{x.target_type === 'story' ? 'Yes, adult (delete story)' : x.target_type === 'avatar' || x.target_type === 'cover' ? 'Yes, adult (remove photo)' : 'Yes, adult (keep cover)'}</Button>
             <Button variant="glass" onClick={() => void act(() => adminResolveAiFlag(x.id, 'clear'))}>Not a problem</Button>
-            <Button variant="glass" onClick={() => void act(async () => { await adminDeleteContent('post', x.post_id, 'AI scan: adult content'); await adminResolveAiFlag(x.id, 'confirm') })}>Delete post</Button>
+            {x.target_type === 'post' && x.post_id ? <Button variant="glass" onClick={() => void act(async () => { await adminDeleteContent('post', x.post_id as string, 'AI scan: adult content'); await adminResolveAiFlag(x.id, 'confirm') })}>Delete post</Button> : null}
           </div>
         </GlassPanel>
       ))}

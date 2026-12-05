@@ -75,12 +75,37 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('GEMINI_API_KEY')
   if (!key) return new Response('GEMINI_API_KEY is not set', { status: 500 })
   let id = ''
-  try { id = String(((await req.json()) as { id?: string }).id ?? '') } catch { return new Response('Bad request', { status: 400 }) }
-  const { data: post } = await admin.from('posts').select('id, content, media_urls').eq('id', id).maybeSingle()
-  if (!post) return new Response('no post', { status: 200 })
+  let type = 'post'
+  try {
+    const b = (await req.json()) as { id?: string; type?: string }
+    id = String(b.id ?? '')
+    if (['story', 'avatar', 'cover', 'reel'].includes(String(b.type))) type = String(b.type)
+  } catch { return new Response('Bad request', { status: 400 }) }
 
-  const images = (await Promise.all(((post.media_urls as string[]) ?? []).slice(0, 4).map(toInline))).filter((x): x is { mimeType: string; data: string } => !!x)
-  const text = String(post.content ?? '')
+  // What to look at, depending on what was just added.
+  let text = ''
+  let urls: string[] = []
+  let postId: string | null = null
+  if (type === 'post') {
+    const { data: post } = await admin.from('posts').select('id, content, media_urls').eq('id', id).maybeSingle()
+    if (!post) return new Response('no post', { status: 200 })
+    postId = post.id as string; text = String(post.content ?? ''); urls = ((post.media_urls as string[]) ?? []).slice(0, 4)
+  } else if (type === 'story') {
+    const { data: st } = await admin.from('stories').select('image_url, body').eq('id', id).maybeSingle()
+    if (!st) return new Response('no story', { status: 200 })
+    text = String(st.body ?? ''); urls = st.image_url ? [String(st.image_url)] : []
+  } else if (type === 'reel') {
+    const { data: rl } = await admin.from('reels').select('caption').eq('id', id).maybeSingle()
+    if (!rl) return new Response('no reel', { status: 200 })
+    text = String(rl.caption ?? '')
+  } else {
+    const { data: pr } = await admin.from('profiles').select('avatar_url, cover_url').eq('id', id).maybeSingle()
+    const u = type === 'avatar' ? pr?.avatar_url : pr?.cover_url
+    if (!u) return new Response('no image', { status: 200 })
+    urls = [String(u)]
+  }
+
+  const images = (await Promise.all(urls.map(toInline))).filter((x): x is { mimeType: string; data: string } => !!x)
   if (!images.length && text.trim().length < 20) return new Response('nothing to scan', { status: 200 })
 
   const out = await classify(key, text, images)
@@ -91,7 +116,13 @@ Deno.serve(async (req) => {
   const reason = out === 'blocked' ? 'Google safety filter refused to analyse this content' : out.reason
   if (verdict === 'suggestive' && confidence < 0.7) return new Response('low confidence', { status: 200 })
 
-  await admin.from('ai_flags').upsert({ post_id: post.id, verdict, confidence, reason, status: 'open' }, { onConflict: 'post_id', ignoreDuplicates: true })
-  if (verdict === 'explicit' || verdict === 'blocked') await admin.from('posts').update({ sensitive: true }).eq('id', post.id)
+  if (type === 'post') {
+    await admin.from('ai_flags').upsert({ post_id: postId, target_type: 'post', target_id: postId, verdict, confidence, reason, status: 'open' }, { onConflict: 'post_id', ignoreDuplicates: true })
+    if (verdict === 'explicit' || verdict === 'blocked') await admin.from('posts').update({ sensitive: true }).eq('id', postId)
+  } else {
+    // A new photo after an earlier "not a problem" is checked again, so the older flag is reopened.
+    await admin.from('ai_flags').upsert({ target_type: type, target_id: id, media_url: urls[0] ?? null, verdict, confidence, reason, status: 'open', created_at: new Date().toISOString() }, { onConflict: 'target_type,target_id' })
+    if (type === 'reel' && (verdict === 'explicit' || verdict === 'blocked')) await admin.from('reels').update({ sensitive: true }).eq('id', id)
+  }
   return new Response(JSON.stringify({ verdict, confidence }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 })

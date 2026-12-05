@@ -328,7 +328,7 @@ export default function ChatPage() {
   const startRec = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { toast.error('Voice recording is not supported here.'); return }
     try {
-      const raw = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const raw = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       // Same voice cleaning as calls; if it cannot start we record the plain microphone.
       const clean = await cleanMicrophone(raw)
       const stream = clean ? new MediaStream([clean.track]) : raw
